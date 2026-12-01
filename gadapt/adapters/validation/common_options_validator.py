@@ -496,6 +496,14 @@ class CommonOptionsValidator(BaseOptionsValidator):
         ):
             self._add_message("Mutation Focus Generations must be None or a positive number!")
             rslt &= False
+        saturation_to_reset = self.options.saturation_to_reset
+        if saturation_to_reset is not None and (
+            isinstance(saturation_to_reset, bool)
+            or not isinstance(saturation_to_reset, int)
+            or not saturation_to_reset > 0
+        ):
+            self._add_message("Saturation To Reset must be None or a positive integer!")
+            rslt &= False
         exploration_probability = self.options.mutation_focus_exploration_probability
         if (
             isinstance(exploration_probability, bool)

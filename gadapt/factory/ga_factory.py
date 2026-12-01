@@ -4,6 +4,7 @@ import gadapt.ga_model.definitions as definitions
 from gadapt.factory.ga_base_factory import BaseGAFactory
 from gadapt.operations.cost_finding.base_cost_finder import BaseCostFinder
 from gadapt.operations.cost_finding.elitism_cost_finder import ElitismCostFinder
+from gadapt.operations.saturation_reset.saturation_reset import SaturationReset
 from gadapt.operations.crossover.base_crossover import BaseCrossover
 from gadapt.operations.crossover.base_crossover_probability_determinator import BaseCrossoverProbabilityDeterminator
 from gadapt.operations.crossover.columnar_diversity_crossover_probability_determinator import \
@@ -167,6 +168,14 @@ class GAFactory(BaseGAFactory):
             )
             self._mutation_focus_options = self._options
         return self._mutation_focus
+
+    def _get_saturation_reset(self):
+        """
+        Saturation Reset Instance, or None if saturation_to_reset is not set.
+        """
+        if self._options.saturation_to_reset is None:
+            return None
+        return SaturationReset(self._options.saturation_to_reset, self._options.decision_variables)
 
     def _get_cost_finder(self) -> BaseCostFinder:
         """

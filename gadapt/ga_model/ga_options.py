@@ -39,6 +39,7 @@ class GAOptions:
         self._normal_distribution_mutation_min_std_dev_decay_generations = ga.normal_distribution_mutation_min_std_dev_decay_generations
         self._mutation_focus_generations = ga.mutation_focus_generations
         self._mutation_focus_exploration_probability = ga.mutation_focus_exploration_probability
+        self._saturation_to_reset = ga.saturation_to_reset
         self._stagnation_generations_function = None
         self._logging = ga.logging
         self._decision_variables = ga._decision_variables
@@ -145,6 +146,14 @@ class GAOptions:
     @mutation_focus_exploration_probability.setter
     def mutation_focus_exploration_probability(self, value):
         self._mutation_focus_exploration_probability = value
+
+    @property
+    def saturation_to_reset(self):
+        return self._saturation_to_reset
+
+    @saturation_to_reset.setter
+    def saturation_to_reset(self, value):
+        self._saturation_to_reset = value
 
     @property
     def stagnation_generations_function(self):

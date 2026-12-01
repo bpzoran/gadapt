@@ -120,6 +120,7 @@ class GA:
         mutation_focus_generations: Optional[float] = None,
         mutation_focus_exploration_probability: float = 0.1,
         max_evaluations=-1,
+        saturation_to_reset: Optional[int] = None,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -301,6 +302,19 @@ class GA:
                 candidate solution is mutated without the focus (mutation_focus_generations), so the
                 randomness is kept. Used only if mutation_focus_generations is set.
 
+            saturation_to_reset: None (default) or a number of generations. If it is None, the
+                bounds of the decision variables never change. Otherwise, when the minimal cost does
+                not improve in such a number of consecutive generations, the minimal and the maximal
+                value of every continuous decision variable become the minimal and the maximal value
+                of that variable in the kept (surviving) part of the population, widened by twice
+                that span on each side (within the original bounds), so the search continues around
+                the survivors. The columnar diversity and the cost diversity (and so the standard
+                deviation of the normal distribution mutations) are measured again, relative to the
+                narrowed population. After the same number of generations (whether the minimal cost
+                improves in them or not), the original bounds and diversities are restored, and the
+                cycle repeats. The step is never changed, and discrete decision variables (with a
+                step) are not affected.
+
             deprecated_kwargs: Previous names of the parameters (see
             DEPRECATED_PARAMETER_NAMES), e.g. number_of_mutation_chromosomes.
             They are still accepted, but emit a DeprecationWarning.
@@ -352,6 +366,7 @@ class GA:
         self.mutation_focus_exploration_probability = mutation_focus_exploration_probability
         self.timeout = timeout
         self.max_evaluations = max_evaluations
+        self.saturation_to_reset = saturation_to_reset
         self._current_dv_id = 0
         self._factory = factory
         for old_name, value in deprecated_kwargs.items():
@@ -1010,6 +1025,23 @@ class GA:
     @max_evaluations.setter
     def max_evaluations(self, value: int) -> None:
         self._max_evaluations = ga_utils.try_get_int(value)
+
+    @property
+    def saturation_to_reset(self) -> Optional[int]:
+        """
+        None (default) or a number of generations. If it is None, the bounds of the decision variables never change.
+        Otherwise, when the minimal cost does not improve in such a number of consecutive generations, the bounds of
+        every continuous decision variable are narrowed to the values in the kept part of the population (widened by
+        twice that span on each side), and the diversities are measured again. After the same number of generations,
+        whether the minimal cost improves or not, the original bounds and diversities are restored, and the cycle
+        repeats. Discrete decision variables are not affected.
+        """
+        return self._saturation_to_reset
+
+    @saturation_to_reset.setter
+    def saturation_to_reset(self, value: Optional[int]) -> None:
+        # a bool is kept as it is (int(True) would silently become 1), so that the validation rejects it
+        self._saturation_to_reset = value if value is None or isinstance(value, bool) else ga_utils.try_get_int(value)
 
     def clone(self):
         # Create a new instance of the class

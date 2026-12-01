@@ -55,6 +55,17 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability
   `mutation_focus_exploration_probability` per mutated candidate solution it is skipped. With it off no random numbers are drawn and results must stay
   bit-identical (compare seeded runs against `git archive HEAD`). Benchmark: `benchmarks/mutation_focus.py`.
+- `saturation_to_reset` (default `None` = off) is an opt-in `SaturationReset` (`operations/saturation_reset/saturation_reset.py`), created per run by
+  `factory.get_saturation_reset()` (not cached: it keeps run state) and called at the end of `GAExecutor.find_costs`. It keeps its own count of consecutive
+  generations without improvement (restarts after each switch). At N: narrow the min/max of every **continuous** decision variable (`not is_discrete`, so
+  discrete variables and the step are never touched) to the min/max over the survivors, widened by `NARROWING_MARGIN` (2.0) x their span on each side
+  (clipped to the original bounds, span at least `MIN_RELATIVE_WIDTH` of the original range), set `initial_st_dev = -1` and clear
+  `population.relative_cost_diversity_in_first_population` so both diversity benchmarks are re-captured on the survivors (the executor then re-runs
+  the two updaters). The narrowed phase lasts exactly N generations **regardless of improvement**, then everything is restored and it repeats.
+  Both choices are deliberate, measured on the continuous benchmarks: with "restore only after N more generations without improvement" the narrowed phase
+  never ended (tiny improvements kept resetting the count: 55-70% of the generations narrowed, ~0.1 orders gained) and results were 1-2.7 orders
+  worse; with a bare survivors' span (no margin) 10 variables stayed worse than off. A variable is skipped if the narrowed range would make it
+  `is_discrete`. The parent-diversity state and `generations_without_improvement` are deliberately not touched. With it off, results must stay bit-identical.
 - `max_evaluations` (default `-1` = off) is an **exact** budget of cost-function calls, also usable as `exit_check="evaluations"` (`EvaluationsExitChecker`,
   whose own criterion is only `number_of_generations`). `BaseCostFinder._execute_function` counts every call (even one that raises) in
   `Population.number_of_evaluations`; `ElitismCostFinder._find_costs_for_population` evaluates only what is left of the budget and removes the unevaluated

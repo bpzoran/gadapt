@@ -145,6 +145,19 @@ class BaseGAFactory(ABC):
             self.crossover = self._get_crossover()
         return self.crossover
 
+    def get_saturation_reset(self):
+        """
+        Saturation Reset Instance, or None if saturation_to_reset is not set.
+        It keeps the state of one run, so a new instance is created for every call (not cached).
+        """
+        return self._get_saturation_reset()
+
+    def _get_saturation_reset(self):
+        """
+        Saturation Reset Instance, or None if saturation_to_reset is not set
+        """
+        return None
+
     @abstractmethod
     def _get_cost_finder(self) -> BaseCostFinder:
         """

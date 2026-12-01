@@ -35,6 +35,7 @@ class GAExecutor:
         self.population_updater = self.factory.get_population_updater()
         self.candidate_solution_updater = self.factory.get_candidate_solution_updater()
         self.decision_variable_mutator = self.factory.get_decision_variable_mutator()
+        self.saturation_reset = self.factory.get_saturation_reset()
         self.initial_population: Optional[Population] = None
 
     def execute(self) -> GAResults:
@@ -101,6 +102,10 @@ class GAExecutor:
         self.population.update_generations_without_improvement()
         self.decision_variable_updater.update_decision_variables(self.population)
         self.population_updater.update_population(self.population)
+        if self.saturation_reset is not None and self.saturation_reset.update(self.population):
+            # the bounds changed, so the diversity coefficients are calculated again
+            self.decision_variable_updater.update_decision_variables(self.population)
+            self.population_updater.update_population(self.population)
 
     def immigrate(self):
         """
