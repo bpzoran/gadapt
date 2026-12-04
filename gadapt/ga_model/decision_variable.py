@@ -156,6 +156,19 @@ class DecisionVariable:
             return numpy.random.uniform(low=self.min_value,
                                         high=self.max_value)
 
+    def snap_to_grid(self, value: float) -> float:
+        """
+        Returns the value of the grid (min_value + k * step) that is nearest to the given value, within
+        [min_value, max_value]. A continuous variable (no step) returns the value as it is, so the caller has to clip it to the bounds.
+        """
+        if not self.is_discrete:
+            return value
+        steps_in_range = (self.max_value - self.min_value) / self.step
+        # the same number of steps as in make_random_value: a range of a whole number of steps can give a ratio just below it
+        max_steps = round(steps_in_range) if math.isclose(steps_in_range, round(steps_in_range), rel_tol=1e-9, abs_tol=1e-9) else int(steps_in_range)
+        steps = min(max(round((value - self.min_value) / self.step), 0), max_steps)
+        return round(min(self.min_value + steps * self.step, self.max_value), self.decimal_places)
+
     @property
     def initial_st_dev(self) -> float:
         return self._initial_st_dev

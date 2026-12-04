@@ -113,6 +113,7 @@ from gadapt.operations.decision_variable_update.variable_columnar_diversity_deci
     ColumnarDiversityDecisionVariableUpdater,
 )
 from gadapt.operations.crossover.blending_crossover import BlendingCrossover
+from gadapt.operations.crossover.blx_crossover import BLXCrossover
 from gadapt.operations.crossover.uniform_crossover import UniformCrossover
 from gadapt.operations.exit_check.number_of_generations_exit_checker import (
     NumberOfGenerationsExitChecker,
@@ -610,6 +611,8 @@ class GAFactory(BaseGAFactory):
         ]
         if definitions.BLENDING in crossover_strings:
             return BlendingCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
+        if definitions.BLX in crossover_strings:
+            return BLXCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator, self._options.crossover_blx_alpha)
         if definitions.UNIFORM in crossover_strings:
             return UniformCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
         return BlendingCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)

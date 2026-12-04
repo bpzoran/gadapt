@@ -109,6 +109,7 @@ class GA:
         crossover_probability=0.5,
         crossover_min_probability=0.5,
         crossover_max_probability=1.0,
+        crossover_blx_alpha=0.5,
         immigration_number=0,
         ensure_unique_individuals: Optional[bool] = None,
         normal_distribution_mutation_max_std_dev: float = 0.6,
@@ -302,6 +303,11 @@ class GA:
                 candidate solution is mutated without the focus (mutation_focus_generations), so the
                 randomness is kept. Used only if mutation_focus_generations is set.
 
+            crossover_blx_alpha: The extension of the interval of the parental values in the
+                "blx" crossover, as a fraction of the distance between them (0 or more, default
+                0.5). With 0 the offspring values lie between the parental values. Used only
+                if crossover is "blx".
+
             saturation_to_reset: None (default) or a number of generations. If it is None, the
                 bounds of the decision variables never change. Otherwise, when the minimal cost does
                 not improve in such a number of consecutive generations, the minimal and the maximal
@@ -350,6 +356,7 @@ class GA:
         self.crossover_probability = crossover_probability
         self.crossover_min_probability = crossover_min_probability
         self.crossover_max_probability = crossover_max_probability
+        self.crossover_blx_alpha = crossover_blx_alpha
         self.logging = logging
         self._decision_variables: List[DecisionVariable] = []
         self.variable_columnar_diversity_mutation_decision_variable_sampling = (
@@ -583,6 +590,19 @@ class GA:
     @crossover_min_probability.setter
     def crossover_min_probability(self, value: float):
         self._crossover_min_probability = ga_utils.try_get_float(value)
+
+    @property
+    def crossover_blx_alpha(self) -> float:
+        """
+        The extension of the interval of the parental values in the "blx" crossover, as a fraction of the distance
+        between them (0 or more, default 0.5). With 0 the offspring values lie between the parental values.
+        """
+        return self._crossover_blx_alpha
+
+    @crossover_blx_alpha.setter
+    def crossover_blx_alpha(self, value: float):
+        # a bool is kept as it is (float(True) would silently become 1.0), so that the validation rejects it
+        self._crossover_blx_alpha = value if isinstance(value, bool) else ga_utils.try_get_float(value)
 
     @property
     def population_mutation(self) -> str:
@@ -877,6 +897,11 @@ class GA:
         **"blending"** - combines variable values from the two parents into new variable values in offsprings.
         One value of the offspring variable comes from a combination of the two
         corresponding values of the parental decision variables
+
+        **"blx"** - BLX-alpha crossover. Each offspring value is drawn uniformly from the interval of the two
+        parental values, extended by crossover_blx_alpha times their distance on both sides (and clipped to the
+        bounds of the decision variable). Unlike "blending", it can produce values outside the interval of the parents,
+        so it does not shrink the diversity of the population in every generation.
 
         **"uniform"** - Decision variables from parents' candidate solutions are combined in a uniform way.
         """

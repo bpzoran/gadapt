@@ -204,4 +204,5 @@ requirements_local.txt
 /experiments/experiment.py
 /experiments/experiment_pygad.py
 /benchmarks/*
+gadapt/.DS_Store
 *.bat

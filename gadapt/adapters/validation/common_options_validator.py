@@ -512,6 +512,10 @@ class CommonOptionsValidator(BaseOptionsValidator):
         ):
             self._add_message("Mutation Focus Exploration Probability must be a number between 0 and 1!")
             rslt &= False
+        blx_alpha = self.options.crossover_blx_alpha
+        if isinstance(blx_alpha, bool) or not isinstance(blx_alpha, (int, float)) or not blx_alpha >= 0.0:
+            self._add_message("Crossover BLX Alpha must be a number equal to or greater than 0!")
+            rslt &= False
         if self.options.timeout is None:
             self._add_message("Timeout must not be None!")
             rslt &= False

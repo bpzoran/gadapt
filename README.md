@@ -209,6 +209,7 @@ Supported values:
 **crossover**=*"blending"* - The crossover algorithm, optionally followed by a method for determining the crossover probability, separated by a comma.  
 Supported crossover algorithms:
 - *"blending"* - Blending crossover combines variable values from the two parents into new variable values in offsprings. One value of the offspring variable comes from a combination of the two corresponding values of the parental decision variables  
+- *"blx"* - BLX-alpha (blend) crossover. Each of the two offspring values is drawn uniformly from the interval of the two parental values, extended by *crossover_blx_alpha* times their distance on both sides, and clipped to the bounds of the decision variable (to the grid, for a variable with a step). Unlike *"blending"*, which is a convex combination of the parental values and so can never leave the interval of the parents (the diversity of the population shrinks in every generation), *"blx"* can produce values outside it, which keeps the search exploring. The two offspring values are drawn independently.  
 - *"uniform"* - Uniform crossover combines candidate solutions in a uniform way.
 
 Supported methods for determining the crossover probability (the probability that the values of a decision variable are crossed between the two parents):
@@ -219,6 +220,8 @@ Supported methods for determining the crossover probability (the probability tha
 For example, *"blending,cost_diversity"* means that blending crossover is used, with the probability determined by the cost diversity. If more methods are specified, one of them is randomly chosen for each pair of parents.
 
 **crossover_probability**=*0.5* - The probability for crossing the values of a decision variable between the two parents. It applies when the probability is determined by the *"fixed"* method (the default).
+
+**crossover_blx_alpha**=*0.5* - The extension of the interval of the parental values in the *"blx"* crossover, as a fraction of the distance between the two values (0 or more). With *0* the offspring values lie between the parental values, like in *"blending"*; with *0.5* the interval is twice as wide as that of the parents. It applies only when *crossover* is *"blx"*.
 
 **crossover_min_probability**=*0.5* and **crossover_max_probability**=*1.0* - The lower and the upper bound for the adaptive crossover probability. They apply when the probability is determined by the *"cost_diversity"* or the *"variable_columnar_diversity"* method.
     
