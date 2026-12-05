@@ -221,15 +221,21 @@ class GA:
 
             percentage_of_mutation_candidate_solutions: The percentage of mutated candidate solutions
             in the population.
-                This value is applied to the population_size value and rounded to an
-                integer value, giving the number of mutation candidate solutions.
+                This value is applied to half of the population_size value and rounded
+                to an integer value, giving the number of mutation candidate solutions.
 
-                For example, if population_size has a value of 32,
-                and percentage_of_mutation_candidate_solutions has a value of
-                10, the number of mutation candidate solutions will be 3.
+                For example, if population_size has a value of 32, a
+                percentage_of_mutation_candidate_solutions of 10 gives 2 mutation
+                candidate solutions, and 50 gives 8.
 
-                The calculated value is an upper bound - the actual
-                number of mutated candidate solutions can vary from 1 to the calculated value.
+                The result is also kept lower than the number of kept candidate
+                solutions (see keep_elitism_percentage) minus immigration_number,
+                so with the default keep_elitism_percentage of 50 and no immigration,
+                100 gives 15, not 16.
+
+                The calculated value is an upper bound - how the actual number is
+                determined is set by population_mutation_rate (see also
+                must_mutate_for_same_parents, which can exceed it).
 
                 percentage_of_mutation_candidate_solutions only applies if
                 number_of_mutation_candidate_solutions does not have a valid
@@ -593,16 +599,22 @@ class GA:
         """
         The percentage of mutated candidate solutions in the population.
 
-        This value is applied to the population_size value and
+        This value is applied to half of the population_size value and
         rounded to an integer value, giving the number
         of mutation candidate solutions.
 
-        For example, if population_size has a value of 32, and
-        percentage_of_mutation_candidate_solutions has a value of 10,
-        the number of mutation candidate solutions will be 3.
+        For example, if population_size has a value of 32, a
+        percentage_of_mutation_candidate_solutions of 10 gives 2
+        mutation candidate solutions, and 50 gives 8.
 
-        The calculated value is an upper bound - the actual number of
-        mutated candidate solutions can vary from 1 to the calculated value.
+        The result is also kept lower than the number of kept candidate
+        solutions (see keep_elitism_percentage) minus immigration_number,
+        so with the default keep_elitism_percentage of 50 and no
+        immigration, 100 gives 15, not 16.
+
+        The calculated value is an upper bound - how the actual number is
+        determined is set by population_mutation_rate (see also
+        must_mutate_for_same_parents, which can exceed it).
         percentage_of_mutation_candidate_solutions only applies
         if number_of_mutation_candidate_solutions
         does not have a valid integer value equal to or higher than 0.
