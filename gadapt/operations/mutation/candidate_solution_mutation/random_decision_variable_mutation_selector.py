@@ -22,19 +22,9 @@ class RandomDecisionVariableMutationSelector(BaseDecisionVariableMutationSelecto
         super().__init__(decision_variable_mutation_rate_determinator, decision_variable_mutator)
 
     def _mutate_candidate_solution(self):
-        if self.number_of_mutation_decision_variables < 1:
-            self.number_of_mutation_decision_variables = 1
-        decision_variables_to_mutate = list(self.candidate_solution)
+        decision_variables_to_mutate = self._get_unmutated_variable_values()
         random.shuffle(decision_variables_to_mutate)
-        number_of_mutation_decision_variables = (
-            self._decision_variable_mutation_rate_determinator.get_number_of_mutation_decision_variables(
-                self.candidate_solution, self.number_of_mutation_decision_variables
-            )
-        )
-        if number_of_mutation_decision_variables < 1:
-            number_of_mutation_decision_variables = 1
-        var_num = random.randint(1, number_of_mutation_decision_variables)
-        for g in decision_variables_to_mutate[:var_num]:
+        decision_variables_to_mutate = decision_variables_to_mutate[:self.number_of_mutation_decision_variables]
+        for g in decision_variables_to_mutate:
             self._mutate_decision_variable(g)
-
-        return var_num
+        return len(decision_variables_to_mutate)

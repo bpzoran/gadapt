@@ -44,10 +44,10 @@ Each measure is a coefficient between 0 and 1, where 0 means complete convergenc
 
 | Decision | Guided by | How | Parameter |
 |----------|-----------|-----|-----------|
-| How many candidate solutions to mutate | Cost diversity or variable columnar diversity | The lower the diversity, the more candidate solutions are mutated: none in the first generation, up to the user-defined maximum when the population has fully converged | *population_mutation* |
-| Which candidate solutions to mutate | Parent diversity | Offspring of the most similar parents are preferred, since they bring the least new information | *population_mutation* |
-| How many decision variables to mutate in each candidate solution | Variable columnar diversity | A random number up to a limit that shrinks as the population converges | *candidate_solution_mutation* |
-| Which decision variables to mutate | Variable columnar diversity | The most converged decision variables (lowest diversity) are prioritized, probabilistically | *candidate_solution_mutation* |
+| How many candidate solutions to mutate | Cost diversity or variable columnar diversity | The lower the diversity, the more candidate solutions are mutated: none in the first generation, up to the user-defined maximum when the population has fully converged | *population_mutation_rate* |
+| Which candidate solutions to mutate | Parent diversity | Offspring of the most similar parents are preferred, since they bring the least new information | *population_mutation_selection* |
+| How many decision variables to mutate in each candidate solution | Variable columnar diversity | A random number up to a limit that shrinks as the population converges, or up to the user-defined maximum | *candidate_solution_mutation_rate* |
+| Which decision variables to mutate | Variable columnar diversity | The most converged decision variables (lowest diversity) are prioritized, probabilistically; plain random selection is mixed in | *candidate_solution_mutation_selection* |
 | How the value of a decision variable is altered | Variable columnar diversity | A normally distributed change around the current value: its standard deviation follows the diversity, so it is practically unbiased while diversity is high, and a small, fine-tuning step as the variable converges. By default, each alteration is either this or a plain random draw, with equal probability | *decision_variable_mutation* |
 
 #### How mutation changes during a run
@@ -59,7 +59,7 @@ Each measure is a coefficient between 0 and 1, where 0 means complete convergenc
 
 #### Choosing and combining the measures
 
-- The parameters *population_mutation*, *candidate_solution_mutation* and *decision_variable_mutation* accept comma-separated combinations of these methods, see [Parameters Description](#parameters-description).
+- *How many* to mutate (the *..._rate* parameters) and *which ones* (the *..._selection* parameters) are set separately. Both, and *decision_variable_mutation*, accept comma-separated combinations of these methods, see [Parameters Description](#parameters-description).
 - Cost diversity works best when the convergence of costs is a reliable indicator of the convergence of decision variable values. For cost functions with many local minima of similar cost, parent diversity and variable columnar diversity are more informative. Variable columnar diversity has the most to offer with several decision variables, and with very few of them the other two measures carry more of the work.
 - Every step (determining the rate, selecting candidate solutions and decision variables, altering values) is a separate component, so the diversity-guided components can be combined with other mutation approaches, see [GA Customisation](#ga-customisation).
 
@@ -138,7 +138,8 @@ Passing parameters through the class constructor:
 ```python
 ga = GA(cost_function=trig_func,
     population_size=32,
-    population_mutation="cost_diversity,parent_diversity",
+    population_mutation_rate="cost_diversity",
+    population_mutation_selection="parent_diversity",
     number_of_mutation_candidate_solutions=6,
     number_of_mutation_decision_variables=2,
     exit_check="min_cost",
@@ -151,7 +152,8 @@ Passing parameters through the class properties:
 ga = GA()
 ga.cost_function = trig_func
 ga.population_size=32
-ga.population_mutation="cost_diversity,parent_diversity"
+ga.population_mutation_rate="cost_diversity"
+ga.population_mutation_selection="parent_diversity"
 ga.number_of_mutation_candidate_solutions=6
 ga.number_of_mutation_decision_variables=2
 ga.exit_check="min_cost"
@@ -162,7 +164,8 @@ ga.timeout=3600
 Passing parameters through the class constructor and properties:
 ```python
 ga = GA(cost_function=trig_func, population_size=32)
-ga.population_mutation="cost_diversity,parent_diversity"
+ga.population_mutation_rate="cost_diversity"
+ga.population_mutation_selection="parent_diversity"
 ga.number_of_mutation_candidate_solutions=6
 ga.number_of_mutation_decision_variables=2
 ga.exit_check="min_cost"
@@ -206,18 +209,19 @@ Supported values:
 - *"from_top_to_bottom"* - From Top To Bottom selection algorithm starts at the top of the list and pairs the candidate solutions two at a time until the top kept candidate solutions are selected for mating. Thus, the algorithm pairs odd rows with even rows.  
 - *"random"* - Random selection algorithm uses a uniform random number generator to select candidate solutions.  
 
-**crossover**=*"blending"* - The crossover algorithm, optionally followed by a method for determining the crossover probability, separated by a comma.  
-Supported crossover algorithms:
+**crossover**=*"blending"* - The crossover algorithm.  
+Supported values:
 - *"blending"* - Blending crossover combines variable values from the two parents into new variable values in offsprings. One value of the offspring variable comes from a combination of the two corresponding values of the parental decision variables  
 - *"blx"* - BLX-alpha (blend) crossover. Each of the two offspring values is drawn uniformly from the interval of the two parental values, extended by *crossover_blx_alpha* times their distance on both sides, and clipped to the bounds of the decision variable (to the grid, for a variable with a step). Unlike *"blending"*, which is a convex combination of the parental values and so can never leave the interval of the parents (the diversity of the population shrinks in every generation), *"blx"* can produce values outside it, which keeps the search exploring. The two offspring values are drawn independently.  
 - *"uniform"* - Uniform crossover combines candidate solutions in a uniform way.
 
-Supported methods for determining the crossover probability (the probability that the values of a decision variable are crossed between the two parents):
-- *"fixed"* - The probability is defined by the *crossover_probability* parameter. This is used when no method is specified.  
+**crossover_probability_method**=*"fixed"* - How the crossover probability (the probability that the values of a decision variable are crossed between the two parents) is determined.
+Supported values:
+- *"fixed"* - The probability is defined by the *crossover_probability* parameter.  
 - *"cost_diversity"* - The probability is adaptive. It lies between *crossover_min_probability* and *crossover_max_probability*, and it is higher when the diversity of costs in the population is higher.  
 - *"variable_columnar_diversity"* - The probability is adaptive. It lies between *crossover_min_probability* and *crossover_max_probability*, and it is higher when the diversity of variable values in the population is higher.  
 
-For example, *"blending,cost_diversity"* means that blending crossover is used, with the probability determined by the cost diversity. If more methods are specified, one of them is randomly chosen for each pair of parents.
+For example, *crossover="blending"* with *crossover_probability_method="cost_diversity"* means that blending crossover is used, with the probability determined by the cost diversity. If more methods are specified, separated by a comma, one of them is randomly chosen for each pair of parents.
 
 **crossover_probability**=*0.5* - The probability for crossing the values of a decision variable between the two parents. It applies when the probability is determined by the *"fixed"* method (the default).
 
@@ -231,19 +235,25 @@ For example, *"blending,cost_diversity"* means that blending crossover is used, 
 
 **percentage_of_mutation_decision_variables**=*20* - The percentage of mutated decision variables in each candidate solution. It applies to the candidate solution size (number of decision variables in each candidate solution), and the calculated value rounds to an integer value. The calculated value is the upper bound - the actual number of mutated decision variables can vary from 1 to the calculated value. *percentage_of_mutation_decision_variables* only applies if *number_of_mutation_decision_variables* does not have a valid integer value equal to or higher than 0.
 
-**number_of_mutation_decision_variables**=*-1* - The number of mutated decision variables in each candidate solution. In case it's value is equal to or higher than 0, it overrides *percentage_of_mutation_decision_variables*. This value is the upper bound - the number of mutated decision variables can vary from 1 to *number_of_mutation_decision_variables*.
+**number_of_mutation_decision_variables**=*-1* - The number of mutated decision variables in each candidate solution. In case it's value is equal to or higher than 0, it overrides *percentage_of_mutation_decision_variables*. How the number of mutated decision variables relates to this value is set by *candidate_solution_mutation_rate*: with *"random"* it is the upper bound, with *"strict"* it is the exact number, and *"variable_columnar_diversity"* calculates its own limit.
 
-**population_mutation**=*"cost_diversity,variable_columnar_diversity,parent_diversity"* - A type of mutation for the entire population. Based on the value of this parameter, the number of mutation candidate solutions can be determined, along with how candidate solutions for the mutation will be selected.
+**population_mutation_rate**=*"cost_diversity,variable_columnar_diversity"* - How the number of mutated candidate solutions is determined. The upper bound of that number is *number_of_mutation_candidate_solutions* (or the value determined by *percentage_of_mutation_candidate_solutions*).
 Supported values:
-- *"cost_diversity"* - It applies to the number of mutation candidate solutions. *"cost_diversity"* determines the number of mutated candidate solutions adaptively, using the diversity of costs in the population. Lower cost diversity means a higher number of mutated candidate solutions. The minimal value of mutated candidate solutions is 0, and the maximal value is determined by the value of *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions* parameters. If *population_mutation* has a value other than *"cost_diversity"*, the number of mutation candidate solutions is a random value from 1 to *number_of_mutation_candidate_solutions* value (or to value determined by *percentage_of_mutation_candidate_solutions* value). *"cost_diversity"* means that the *"parent_diversity"* method is selected to select candidate solutions to be mutated. This method only determines the number of mutated candidate solutions, but not how candidate solutions are selected for the mutation.  
-- *"variable_columnar_diversity"* - It applies to the number of mutation candidate solutions. Determines the number of mutated candidate solutions based on dispersion of variable values. The lower dispersion indicates the higher number of mutated candidate solutions. The minimal value of mutated candidate solutions is 0, and the maximal value is determined by the value of *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions* parameters.
-- *"parent_diversity"* - It applies to the way how mutation candidate solutions will be selected. *"parent_diversity"* selects candidate solutions to be mutated using the diversity of their parents. The more similar parents (lower parent diversity) mean a higher probability of mutation for the child. Based on the calculated parent diversity, candidate solutions may be selected by one of the selection methods, which is determined by the value of the *parent_diversity_mutation_candidate_solution_sampling* parameter.  
-- *"random"* - It applies to the number of mutation candidate solutions and to the way how mutation candidate solutions will be selected. *"random"* selects candidate solutions to be mutated randomly, and randomly determines the number of mutated candidate solutions (with the upper bound of **number_of_mutation_candidate_solutions**)
-- *"strict"* - It applies to the number of mutation candidate solutions. The strict number of candidate solutions will be mutated, determined by **number_of_mutation_candidate_solutions** parameter.
+- *"cost_diversity"* - The number is adaptive: lower diversity of costs in the population means more mutated candidate solutions, from 0 to the upper bound.
+- *"variable_columnar_diversity"* - The number is adaptive: lower dispersion of variable values means more mutated candidate solutions, from 0 to the upper bound.
+- *"random"* - A random number from 1 to the upper bound.
+- *"strict"* - Exactly the upper bound.
 
-Population_mutation may have more values, separated by a comma. It means that more than one method can be chosen for the mutation of candidate solutions in the population. For example, *"cost_diversity,parent_diversity"* means that number of mutation candidate solutions will be determined by the cost diversity and the selection of candidate solutions to be mutated will be defined by parent diversity. *"cost_diversity,random"* means that the cost diversity will determine the number of mutation candidate solutions, and the selection of candidate solutions to be mutated will be chosen randomly.
-    
-**parent_diversity_mutation_candidate_solution_sampling**=*"roulette_wheel"* - The selection algorithm for mutating candidate solutions when *population_mutation* contains value *"parent_diversity"*. It only applies when *population_mutation* has value *"parent_diversity"*. It determines the way how candidate solutions are to be selected based on the diversity of their parents.  
+If more values are specified, separated by a comma, one of them is randomly chosen in each generation.
+
+**population_mutation_selection**=*"parent_diversity"* - How the candidate solutions to be mutated are selected.
+Supported values:
+- *"parent_diversity"* - Candidate solutions are selected using the diversity of their parents: more similar parents (lower parent diversity) mean a higher probability of mutation for the child. The selection method is determined by the *parent_diversity_mutation_candidate_solution_sampling* parameter.
+- *"random"* - Candidate solutions are selected randomly.
+
+Both values can be specified, separated by a comma, in which case they are applied in a random order. For example, *population_mutation_rate="cost_diversity"* with *population_mutation_selection="random"* means that the cost diversity determines how many candidate solutions are mutated, and they are chosen randomly.
+
+**parent_diversity_mutation_candidate_solution_sampling**=*"roulette_wheel"* - The selection algorithm for mutating candidate solutions when *population_mutation_selection* contains value *"parent_diversity"*. It only applies when *population_mutation_selection* has value *"parent_diversity"*. It determines the way how candidate solutions are to be selected based on the diversity of their parents.  
 Supported values:
 - *"roulette_wheel"* - The Roulette Wheel selection algorithm (also known as "Weighted Random Pairing"). The probabilities assigned to the candidate solutions to be mutated are proportional to the similarity of their parents (inversely proportional to the parent diversity). A candidate solution with the lowest parent diversity has the greatest probability of mutation, while the candidate solution with the highest parent diversity has the lowest probability of mutation.  
 - *"tournament"* - The Tournament selection algorithm. It randomly picks small subsets (groups) of candidate solutions, and candidate solutions with the lowest parent diversity (highest parent similarity) in subsets are chosen to be mutated. *"tournament"* can have an additional parameter separated from the *"tournament"* keyword by the comma. The other value represents a group size. For example, *"tournament,8"* means that the tournament mutation selection algorithm is chosen, and each group contains up to 8 members. The default group size is 4.  
@@ -252,11 +262,20 @@ Supported values:
     
 **must_mutate_for_same_parents**=*True* - Indicates if completely the same parents must influence mutation for their children. In other words, each child will be mutated if it has parents with a diversity of value of 0. If *must_mutate_for_same_parents* has the value True, the number of mutated candidate solutions can outreach value determined by *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions*
 
-**candidate_solution_mutation**=*"variable_columnar_diversity,random"* - The type of decision variable selection in candidate solutions for mutation  
+**candidate_solution_mutation_rate**=*"variable_columnar_diversity,random"* - How the number of mutated decision variables in a candidate solution is determined. At least one decision variable is mutated.
 Supported values:
-- *"variable_columnar_diversity"* - Considers the diversity of decision variables of the same type in the population. Lower diversity can mean that this decision variable approaches some local minimums, and therefore such decision variables increase the chance for mutation. Based on the calculated variable-columnar-diversity, candidate solutions may be selected by one of the selection methods, which is determined by the value of the *variable_columnar_diversity_mutation_decision_variable_sampling* parameter.  
-- *"random"* - Decision variables are randomly selected for the mutation. Random number of decision variables for mutation is determined, up to *number_of_mutation_decision_variables*
-- *"strict"* - Strict number of decision variables will be mutated, determined by *number_of_mutation_decision_variables* parameter.
+- *"random"* - A random number from 1 to *number_of_mutation_decision_variables* (or to the value determined by *percentage_of_mutation_decision_variables*).
+- *"variable_columnar_diversity"* - A random number from 1 to a limit calculated from the diversity of the variable values: the limit shrinks as the population converges (it is not lower than a fifth of the number of decision variables). It does not depend on *number_of_mutation_decision_variables*.
+- *"strict"* - Exactly *number_of_mutation_decision_variables* (or the value determined by *percentage_of_mutation_decision_variables*).
+
+If more values are specified, separated by a comma, one of them is randomly chosen for each mutated candidate solution.
+
+**candidate_solution_mutation_selection**=*"variable_columnar_diversity,random"* - How the decision variables to be mutated are selected. It does not change their number.
+Supported values:
+- *"variable_columnar_diversity"* - Considers the diversity of decision variables of the same type in the population. Lower diversity can mean that this decision variable approaches some local minimums, and therefore such decision variables increase the chance for mutation. Based on the calculated variable-columnar-diversity, decision variables are selected by one of the selection methods, which is determined by the value of the *variable_columnar_diversity_mutation_decision_variable_sampling* parameter.
+- *"random"* - Decision variables are selected randomly.
+
+If both values are specified, the number of mutated decision variables is randomly split between them.
 
 **decision_variable_mutation**=*"variable_columnar_diversity,random"* - The type of assigning mutated values to decision variables
 Supported values:
@@ -273,7 +292,7 @@ Supported values:
 
 **saturation_to_reset**=*None* - A number of generations, or *None*. By default (*None*), the minimal and the maximal values of the decision variables never change. Otherwise, when the minimal cost does not improve in this number of consecutive generations (the search is saturated), the minimal and the maximal value of every continuous decision variable become the minimal and the maximal value of that variable in the kept (surviving) part of the population (see *keep_elitism_percentage*), widened by twice that span on each side (never beyond the original values), so the search continues around the survivors. The columnar diversity and the cost diversity are measured again, relative to the narrowed population, so the standard deviation of the normal distribution mutations (which is calculated from them) starts again from its upper bound. After the next *saturation_to_reset* generations, whether the minimal cost improves in them or not, the original minimal and maximal values and the diversities are restored, and the cycle repeats. The step is never changed, and discrete decision variables (those with a *step*) are not affected.
 
-**variable_columnar_diversity_mutation_decision_variable_sampling**=*"roulette_wheel"* - the selection algorithm for mutating candidate solutions when *candidate_solution_mutation* has value *"variable_columnar_diversity"*. It only applies when *candidate_solution_mutation* has value *"variable_columnar_diversity"* . It determines the way how decision variables are to be selected based on the variable-columnar-diversity.  
+**variable_columnar_diversity_mutation_decision_variable_sampling**=*"roulette_wheel"* - the selection algorithm for mutating decision variables when *candidate_solution_mutation_selection* has value *"variable_columnar_diversity"*. It only applies when *candidate_solution_mutation_selection* has value *"variable_columnar_diversity"*. It determines the way how decision variables are to be selected based on the variable-columnar-diversity.  
 Supported values:
 - *"roulette_wheel"* - The Roulette Wheel selection algorithm (also known as "Weighted Random Pairing"). The probabilities assigned to the decision variables to be mutated are inversely proportional to their variable-columnar-diversity. A variable value with the lowest variable-columnar-diversity has the greatest probability of mutation, while the decision variable with the highest variable-columnar-diversity has the lowest probability of mutation.  
 - *"tournament"* - The Tournament selection algorithm. It randomly picks small subsets (groups) of decision variables, and decision variables with the lowest variable-columnar-diversity in subsets are chosen to be mutated. *"tournament"* can have an additional parameter separated from the *"tournament"* keyword by the comma. The other value represents a group size. For example, *"tournament,3"* means that the tournament mutation selection algorithm is chosen, and each group contains up to 3 members. The default group size is 4.  
@@ -294,19 +313,36 @@ In earlier versions, the terms *chromosome*, *gene*, *allele* and *cross diversi
 | *number_of_mutation_chromosomes* | *number_of_mutation_candidate_solutions* |
 | *percentage_of_mutation_chromosomes* | *percentage_of_mutation_candidate_solutions* |
 | *parent_diversity_mutation_chromosome_sampling* | *parent_diversity_mutation_candidate_solution_sampling* |
-| *chromosome_mutation* | *candidate_solution_mutation* |
+| *chromosome_mutation* | *candidate_solution_mutation* (also deprecated, see below) |
 | *gene_mutation* | *decision_variable_mutation* |
 | *number_of_mutation_genes* | *number_of_mutation_decision_variables* |
 | *percentage_of_mutation_genes* | *percentage_of_mutation_decision_variables* |
 | *cross_diversity_mutation_gene_sampling*, *cross_diversity_mutation_decision_variable_sampling* | *variable_columnar_diversity_mutation_decision_variable_sampling* |
 
-The same applies to the value *"cross_diversity"* of *population_mutation*, *candidate_solution_mutation*, *decision_variable_mutation* and *crossover*, which is now *"variable_columnar_diversity"*. The previous value is replaced by the current one and a *DeprecationWarning* is emitted.
+The same applies to the value *"cross_diversity"* of the mutation and crossover parameters, which is now *"variable_columnar_diversity"*. The previous value is replaced by the current one and a *DeprecationWarning* is emitted.
 
 ```python
 ga = GA(cost_function=trig_func, chromosome_mutation="cross_diversity,random")  # works, but emits DeprecationWarnings
 ga.number_of_mutation_genes = 2                                                    # works, but emits a DeprecationWarning
 ```
 Passing both a previous name and its replacement with different values raises a *TypeError*. Only the *GA* parameters and their option values have aliases: the module paths and class names used by custom factories (see *GA Customisation*) and the *value* property of a variable value (previously *variable_value*) changed without aliases.
+
+#### Combined mutation and crossover parameters
+
+*population_mutation* and *candidate_solution_mutation* set both how many to mutate and which ones, and *crossover* could set both the algorithm and the probability method. They are now separate parameters. The previous forms are still accepted, but deprecated: they emit a *DeprecationWarning*.
+
+| Previous form | Current form |
+|---|---|
+| *population_mutation="cost_diversity,parent_diversity"* | *population_mutation_rate="cost_diversity"*, *population_mutation_selection="parent_diversity"* |
+| *population_mutation="random"* | *population_mutation_rate="random"*, *population_mutation_selection="random"* |
+| *candidate_solution_mutation="random"* | *candidate_solution_mutation_rate="random"*, *candidate_solution_mutation_selection="random"* |
+| *candidate_solution_mutation="variable_columnar_diversity"* | *candidate_solution_mutation_rate="variable_columnar_diversity"*, *candidate_solution_mutation_selection="variable_columnar_diversity"* |
+| *candidate_solution_mutation="strict"* | *candidate_solution_mutation_rate="strict"*, *candidate_solution_mutation_selection="variable_columnar_diversity"* |
+| *crossover="blending,cost_diversity"* | *crossover="blending"*, *crossover_probability_method="cost_diversity"* |
+
+A previous value is divided by its tokens: those which determine a number go to the rate, and those which determine a choice go to the selection. If it names no rate, *population_mutation* uses *"cost_diversity"*. If it names no selection, *population_mutation* uses *"parent_diversity"* and *candidate_solution_mutation* uses *"variable_columnar_diversity"*. Setting a previous parameter together with one of its replacements is a validation error.
+
+The results of a previous form are not necessarily the same as in earlier versions: the number of mutated decision variables is now decided by the rate alone. Before, the selection drew another random number up to it, so fewer decision variables were mutated, and *"strict"* was not strict.
 
 ### Adding Variables
 Variables to be optimized are added by calling the *add* method of the *GA* object:

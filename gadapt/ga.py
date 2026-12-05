@@ -34,12 +34,41 @@ DEPRECATED_PARAMETER_NAMES = {
     "cross_diversity_mutation_decision_variable_sampling": "variable_columnar_diversity_mutation_decision_variable_sampling",
 }
 
-# Option values (the comma-separated tokens of population_mutation,
-# candidate_solution_mutation, decision_variable_mutation and crossover) that were
-# renamed. They are still accepted, but replaced by the new value with a DeprecationWarning.
+# Option values (the comma-separated tokens of the mutation and crossover parameters)
+# that were renamed. They are still accepted, but replaced by the new value with a DeprecationWarning.
 DEPRECATED_OPTION_VALUES = {
     "cross_diversity": definitions.VARIABLE_COLUMNAR_DIVERSITY,
 }
+
+
+# Defaults of the parameters which say how many to mutate (rate) and which ones (selection)
+DEFAULT_POPULATION_MUTATION_RATE = definitions.PARAM_SEPARATOR.join(
+    [definitions.COST_DIVERSITY, definitions.VARIABLE_COLUMNAR_DIVERSITY]
+)
+DEFAULT_POPULATION_MUTATION_SELECTION = definitions.PARENT_DIVERSITY
+DEFAULT_CANDIDATE_SOLUTION_MUTATION_RATE = definitions.PARAM_SEPARATOR.join(
+    [definitions.VARIABLE_COLUMNAR_DIVERSITY, definitions.RANDOM]
+)
+DEFAULT_CANDIDATE_SOLUTION_MUTATION_SELECTION = definitions.PARAM_SEPARATOR.join(
+    [definitions.VARIABLE_COLUMNAR_DIVERSITY, definitions.RANDOM]
+)
+DEFAULT_CROSSOVER_PROBABILITY_METHOD = definitions.FIXED
+
+
+def _resolve_option(value, deprecated_value, allowed_tokens, deprecated_fallback: str, default: str):
+    """
+    The effective value of a rate or selection parameter: the value of the parameter itself if it is set,
+    otherwise the tokens of the deprecated combined parameter which belong to it (or deprecated_fallback
+    if there are none), otherwise the default.
+    """
+    if value is not None:
+        return value
+    if deprecated_value is None:
+        return default
+    if not isinstance(deprecated_value, str):
+        return deprecated_value  # rejected by the validation
+    tokens = [token.strip() for token in deprecated_value.split(definitions.PARAM_SEPARATOR)]
+    return definitions.PARAM_SEPARATOR.join(t for t in tokens if t in allowed_tokens) or deprecated_fallback
 
 
 def _warn_deprecated(message: str) -> None:
@@ -72,6 +101,17 @@ def _migrate_deprecated_values(value, parameter_name: str):
     return definitions.PARAM_SEPARATOR.join(tokens)
 
 
+def _prepare_optional_option(value, parameter_name: str):
+    """
+    Prepares the value of an option which may be left unset (None).
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = ga_utils.prepare_string(value)
+    return _migrate_deprecated_values(value, parameter_name)
+
+
 class GA:
     """
     The main genetic algorithm class
@@ -90,18 +130,12 @@ class GA:
         max_attempt_no=2,
         parent_selection=definitions.ROULETTE_WHEEL,
         crossover=definitions.BLENDING,
-        population_mutation="{0}{1}{2}{3}{4}".format(
-            definitions.COST_DIVERSITY,
-            definitions.PARAM_SEPARATOR,
-            definitions.VARIABLE_COLUMNAR_DIVERSITY,
-            definitions.PARAM_SEPARATOR,
-            definitions.PARENT_DIVERSITY,
-        ),
+        population_mutation: Optional[str] = None,
         number_of_mutation_candidate_solutions=-1,
         percentage_of_mutation_candidate_solutions=50.0,
         parent_diversity_mutation_candidate_solution_sampling=definitions.ROULETTE_WHEEL,
         must_mutate_for_same_parents=True,
-        candidate_solution_mutation=f"{definitions.VARIABLE_COLUMNAR_DIVERSITY}{definitions.PARAM_SEPARATOR}{definitions.RANDOM}",
+        candidate_solution_mutation: Optional[str] = None,
         decision_variable_mutation=f"{definitions.VARIABLE_COLUMNAR_DIVERSITY}{definitions.PARAM_SEPARATOR}{definitions.RANDOM}",
         number_of_mutation_decision_variables=-1,
         percentage_of_mutation_decision_variables=20.0,
@@ -122,6 +156,11 @@ class GA:
         mutation_focus_exploration_probability: float = 0.1,
         max_evaluations=-1,
         saturation_to_reset: Optional[int] = None,
+        population_mutation_rate: Optional[str] = None,
+        population_mutation_selection: Optional[str] = None,
+        candidate_solution_mutation_rate: Optional[str] = None,
+        candidate_solution_mutation_selection: Optional[str] = None,
+        crossover_probability_method: Optional[str] = None,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -160,11 +199,15 @@ class GA:
 
             parent_selection: The sampling algorithm in parent selection.
 
-            population_mutation: A type of mutation for the entire population.
+            population_mutation: Deprecated, use population_mutation_rate and
+            population_mutation_selection.
 
-                Based on the value of this parameter, the number of mutation
-                candidate solutions can be determined, along with how
-                candidate solutions for the mutation will be selected.
+            population_mutation_rate: How the number of mutated candidate solutions is
+            determined: "cost_diversity", "variable_columnar_diversity", "random" and/or
+            "strict" (default "cost_diversity,variable_columnar_diversity").
+
+            population_mutation_selection: How the candidate solutions to be mutated are
+            selected: "parent_diversity" (default) and/or "random".
 
             number_of_mutation_candidate_solutions: The number of
             mutation candidate solutions in the population.
@@ -193,9 +236,9 @@ class GA:
                 integer value equal to or higher than 0.
 
             parent_diversity_mutation_candidate_solution_sampling: The
-            sampling algorithm for mutating candidate solutions when population_mutation
+            sampling algorithm for mutating candidate solutions when population_mutation_selection
             contains value “parent_diversity”.
-                It only applies when population_mutation has value
+                It only applies when population_mutation_selection has value
                 “parent_diversity”. It determines the way how candidate solutions are to
                 be selected based on the diversity of their parents.
 
@@ -209,7 +252,20 @@ class GA:
                 determined by number_of_mutation_candidate_solutions or
                 percentage_of_mutation_candidate_solutions
 
-            candidate_solution_mutation: The type of mutation of decision variables in candidate solutions.
+            candidate_solution_mutation: Deprecated, use candidate_solution_mutation_rate and
+            candidate_solution_mutation_selection.
+
+            candidate_solution_mutation_rate: How the number of mutated decision variables in a
+            candidate solution is determined: "random", "variable_columnar_diversity" and/or
+            "strict" (default "variable_columnar_diversity,random").
+
+            candidate_solution_mutation_selection: How the decision variables to be mutated are
+            selected: "variable_columnar_diversity" and/or "random" (default both).
+
+            crossover: The crossover algorithm: "blending" (default), "blx" or "uniform".
+
+            crossover_probability_method: How the crossover probability is determined: "fixed"
+            (default), "cost_diversity" and/or "variable_columnar_diversity".
 
             decision_variable_mutation: The type of assigning values to decision variables in the mutation
 
@@ -234,8 +290,9 @@ class GA:
                 integer value equal to or higher than 0.
 
             variable_columnar_diversity_mutation_decision_variable_sampling: The sampling algorithm for
-            mutating candidate solutions when candidate_solution_mutation has value “variable_columnar_diversity”.
-                It only applies when candidate_solution_mutation has value
+            mutating candidate solutions when candidate_solution_mutation_selection has value
+            “variable_columnar_diversity”.
+                It only applies when candidate_solution_mutation_selection has value
                 “variable_columnar_diversity” . It determines the way how decision variables
                 are to be selected based on the variable-columnar-diversity.
             ensure_unique_individuals: If this parameter has a True value, the genetic algorithm will ensure that all individuals in the population are unique. This means that no two individuals will have the same set of decision variables, promoting diversity within the population and potentially leading to better optimization results.
@@ -345,12 +402,17 @@ class GA:
         self.parent_selection = parent_selection
         self.crossover = crossover
         self.population_mutation = population_mutation
+        self.population_mutation_rate = population_mutation_rate
+        self.population_mutation_selection = population_mutation_selection
+        self.crossover_probability_method = crossover_probability_method
         self.must_mutate_for_same_parents = must_mutate_for_same_parents
         self.number_of_mutation_candidate_solutions = number_of_mutation_candidate_solutions
         self.percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
         self.number_of_mutation_decision_variables = number_of_mutation_decision_variables
         self.percentage_of_mutation_decision_variables = percentage_of_mutation_decision_variables
         self.candidate_solution_mutation = candidate_solution_mutation
+        self.candidate_solution_mutation_rate = candidate_solution_mutation_rate
+        self.candidate_solution_mutation_selection = candidate_solution_mutation_selection
         self.decision_variable_mutation = decision_variable_mutation
         self.immigration_number = immigration_number
         self.crossover_probability = crossover_probability
@@ -605,55 +667,86 @@ class GA:
         self._crossover_blx_alpha = value if isinstance(value, bool) else ga_utils.try_get_float(value)
 
     @property
-    def population_mutation(self) -> str:
+    def population_mutation(self) -> Optional[str]:
         """
-        A type of mutation for the entire population.
-
-        Supported values:
-
-        **"cost_diversity"** - It applies to the number of mutation candidate solutions.
-        “cost_diversity” determines the number of mutated candidate solutions adaptively,
-        using the diversity of costs in the population. Lower cost diversity
-        means a higher number of mutated candidate solutions. The minimal value of
-        mutated candidate solutions is 0, and the maximal value is determined by
-        the value of number_of_mutation_candidate_solutions or
-        percentage_of_mutation_candidate_solutions
-        parameters. If population_mutation has a value other than
-        “cost_diversity”, the number of mutation candidate solutions is a
-        random value from 1 to number_of_mutation_candidate_solutions
-        value (or to value determined by percentage_of_mutation_candidate_solutions value).
-        “cost_diversity” means that the “parent_diversity” method is selected
-        to select candidate solutions to be mutated. This method only determines
-        the number of mutated candidate solutions, but not how
-        candidate solutions are selected for the mutation.
-
-        **"parent_diversity"** - It applies to the way how mutation
-        candidate solutions will be selected. “parent_diversity” selects
-        candidate solutions to be mutated using the diversity of their parents.
-        The more similar parents (lower parent diversity) mean a higher
-        probability of mutation for the child. Based on the calculated
-        parent diversity, candidate solutions may be selected by one of the
-        sampling methods, which is determined by the value of the
-        parent_diversity_mutation_candidate_solution_sampling parameter.
-
-        **"random"** - It applies to the number of mutation candidate solutions
-        and to the way how mutation candidate solutions will be selected. “random”
-        selects candidate solutions to be mutated randomly, and randomly
-        determines the number of mutated candidate solutions (with the
-        upper bound of number_of_mutation_candidate_solutions)
+        Deprecated. Use population_mutation_rate and population_mutation_selection.
+        The value as it was set, or None.
         """
         return self._population_mutation
 
     @population_mutation.setter
-    def population_mutation(self, value: str):
-        self._population_mutation = _migrate_deprecated_values(ga_utils.prepare_string(value), "population_mutation")
+    def population_mutation(self, value: Optional[str]):
+        if value is not None:
+            _warn_deprecated(
+                "'population_mutation' is deprecated, use 'population_mutation_rate' and "
+                "'population_mutation_selection' instead"
+            )
+        self._population_mutation = _prepare_optional_option(value, "population_mutation")
+
+    @property
+    def population_mutation_rate(self) -> str:
+        """
+        How the number of mutated candidate solutions is determined. The upper bound of that number is
+        number_of_mutation_candidate_solutions (or the value of percentage_of_mutation_candidate_solutions).
+        More values can be given, separated by a comma. One of them is then randomly chosen in each generation.
+
+        Supported values:
+
+        **"cost_diversity"** - The lower the diversity of costs in the population, the more candidate
+        solutions are mutated (from 0 to the upper bound).
+
+        **"variable_columnar_diversity"** - The lower the dispersion of the variable values in the population,
+        the more candidate solutions are mutated (from 0 to the upper bound).
+
+        **"random"** - A random number from 1 to the upper bound.
+
+        **"strict"** - Exactly the upper bound.
+
+        The default is "cost_diversity,variable_columnar_diversity".
+        """
+        return _resolve_option(
+            self._population_mutation_rate,
+            self._population_mutation,
+            definitions.POPULATION_MUTATION_RATE_STRINGS,
+            definitions.COST_DIVERSITY,
+            DEFAULT_POPULATION_MUTATION_RATE,
+        )
+
+    @population_mutation_rate.setter
+    def population_mutation_rate(self, value: Optional[str]):
+        self._population_mutation_rate = _prepare_optional_option(value, "population_mutation_rate")
+
+    @property
+    def population_mutation_selection(self) -> str:
+        """
+        How the candidate solutions to be mutated are selected. Both values can be given, separated by a comma.
+
+        Supported values:
+
+        **"parent_diversity"** (default) - Candidate solutions are selected using the diversity of their
+        parents: more similar parents mean a higher probability of mutation for the child. The sampling
+        method is determined by parent_diversity_mutation_candidate_solution_sampling.
+
+        **"random"** - Candidate solutions are selected randomly.
+        """
+        return _resolve_option(
+            self._population_mutation_selection,
+            self._population_mutation,
+            definitions.POPULATION_MUTATION_SELECTION_STRINGS,
+            DEFAULT_POPULATION_MUTATION_SELECTION,
+            DEFAULT_POPULATION_MUTATION_SELECTION,
+        )
+
+    @population_mutation_selection.setter
+    def population_mutation_selection(self, value: Optional[str]):
+        self._population_mutation_selection = _prepare_optional_option(value, "population_mutation_selection")
 
     @property
     def parent_diversity_mutation_candidate_solution_sampling(self) -> str:
         """
         The sampling algorithm for mutating candidate solutions when
-        population_mutation contains value “parent_diversity”.
-        It only applies when population_mutation has value
+        population_mutation_selection contains value “parent_diversity”.
+        It only applies when population_mutation_selection has value
         “parent_diversity”. It determines the way how candidate solutions are
         to be selected based on the diversity of their parents.
 
@@ -696,29 +789,80 @@ class GA:
         )
 
     @property
-    def candidate_solution_mutation(self) -> str:
+    def candidate_solution_mutation(self) -> Optional[str]:
         """
-        The type of mutation of decision variables in candidate solutions.
-
-        Supported values:
-
-        **"variable_columnar_diversity"** - Considers the diversity of decision variables of the same
-        type in the population. Lower diversity can mean
-        that this decision variable approaches some local
-        minimums, and therefore such decision variables increase the
-        chance for mutation. Based on the calculated
-        variable-columnar-diversity, candidate solutions may be selected by
-        one of the sampling methods, which is
-        determined by the value of the
-        variable_columnar_diversity_mutation_decision_variable_sampling parameter.
-
-        **"random"** - Decision variables are randomly selected for the mutation
+        Deprecated. Use candidate_solution_mutation_rate and candidate_solution_mutation_selection.
+        The value as it was set, or None.
         """
         return self._candidate_solution_mutation
 
     @candidate_solution_mutation.setter
-    def candidate_solution_mutation(self, value: str):
-        self._candidate_solution_mutation = _migrate_deprecated_values(ga_utils.prepare_string(value), "candidate_solution_mutation")
+    def candidate_solution_mutation(self, value: Optional[str]):
+        if value is not None:
+            _warn_deprecated(
+                "'candidate_solution_mutation' is deprecated, use 'candidate_solution_mutation_rate' and "
+                "'candidate_solution_mutation_selection' instead"
+            )
+        self._candidate_solution_mutation = _prepare_optional_option(value, "candidate_solution_mutation")
+
+    @property
+    def candidate_solution_mutation_rate(self) -> str:
+        """
+        How the number of mutated decision variables in a candidate solution is determined.
+        More values can be given, separated by a comma. One of them is then randomly chosen for each
+        mutated candidate solution.
+
+        Supported values:
+
+        **"random"** - A random number from 1 to number_of_mutation_decision_variables
+        (or to the value of percentage_of_mutation_decision_variables).
+
+        **"variable_columnar_diversity"** - A random number from 1 to a limit which shrinks as the
+        variable values in the population converge.
+
+        **"strict"** - Exactly number_of_mutation_decision_variables
+        (or the value of percentage_of_mutation_decision_variables).
+
+        The default is "variable_columnar_diversity,random".
+        """
+        return _resolve_option(
+            self._candidate_solution_mutation_rate,
+            self._candidate_solution_mutation,
+            definitions.CANDIDATE_SOLUTION_MUTATION_RATE_STRINGS,
+            DEFAULT_CANDIDATE_SOLUTION_MUTATION_RATE,
+            DEFAULT_CANDIDATE_SOLUTION_MUTATION_RATE,
+        )
+
+    @candidate_solution_mutation_rate.setter
+    def candidate_solution_mutation_rate(self, value: Optional[str]):
+        self._candidate_solution_mutation_rate = _prepare_optional_option(value, "candidate_solution_mutation_rate")
+
+    @property
+    def candidate_solution_mutation_selection(self) -> str:
+        """
+        How the decision variables to be mutated are selected. Both values can be given, separated by a comma.
+
+        Supported values:
+
+        **"variable_columnar_diversity"** - Decision variables are selected using the diversity of their
+        values in the population: the more converged ones have a higher probability of mutation. The
+        sampling method is determined by variable_columnar_diversity_mutation_decision_variable_sampling.
+
+        **"random"** - Decision variables are selected randomly.
+
+        The default is "variable_columnar_diversity,random".
+        """
+        return _resolve_option(
+            self._candidate_solution_mutation_selection,
+            self._candidate_solution_mutation,
+            definitions.CANDIDATE_SOLUTION_MUTATION_SELECTION_STRINGS,
+            definitions.VARIABLE_COLUMNAR_DIVERSITY,
+            DEFAULT_CANDIDATE_SOLUTION_MUTATION_SELECTION,
+        )
+
+    @candidate_solution_mutation_selection.setter
+    def candidate_solution_mutation_selection(self, value: Optional[str]):
+        self._candidate_solution_mutation_selection = _prepare_optional_option(value, "candidate_solution_mutation_selection")
 
     @property
     def decision_variable_mutation(self) -> str:
@@ -747,9 +891,9 @@ class GA:
     @property
     def variable_columnar_diversity_mutation_decision_variable_sampling(self) -> str:
         """
-        The sampling algorithm for mutating candidate solutions when candidate_solution_mutation
+        The sampling algorithm for mutating candidate solutions when candidate_solution_mutation_selection
         has value “variable_columnar_diversity”.
-        It only applies when candidate_solution_mutation has value “variable_columnar_diversity” .
+        It only applies when candidate_solution_mutation_selection has value “variable_columnar_diversity” .
         It determines the way how decision variables are to be selected based on the variable-columnar-diversity.
 
         Supported values:
@@ -890,7 +1034,8 @@ class GA:
     @property
     def crossover(self) -> str:
         """
-        The crossover algorithm
+        The crossover algorithm. How the crossover probability is determined is set by
+        crossover_probability_method.
 
         Supported values:
 
@@ -909,7 +1054,45 @@ class GA:
 
     @crossover.setter
     def crossover(self, value: str):
-        self._crossover = _migrate_deprecated_values(ga_utils.prepare_string(value), "crossover")
+        value = _migrate_deprecated_values(ga_utils.prepare_string(value), "crossover")
+        if isinstance(value, str) and any(
+            token.strip() in definitions.CROSSOVER_PROBABILITY_METHOD_STRINGS
+            for token in value.split(definitions.PARAM_SEPARATOR)
+        ):
+            _warn_deprecated(
+                "Setting the crossover probability method in 'crossover' is deprecated, "
+                "use 'crossover_probability_method' instead"
+            )
+        self._crossover = value
+
+    @property
+    def crossover_probability_method(self) -> str:
+        """
+        How the probability of crossing the values of a decision variable is determined.
+        More values can be given, separated by a comma. One of them is then randomly chosen for each
+        pair of parents.
+
+        Supported values:
+
+        **"fixed"** (default) - crossover_probability.
+
+        **"cost_diversity"** - Between crossover_min_probability and crossover_max_probability,
+        higher when the diversity of costs in the population is higher.
+
+        **"variable_columnar_diversity"** - Between crossover_min_probability and crossover_max_probability,
+        higher when the diversity of variable values in the population is higher.
+        """
+        return _resolve_option(
+            self._crossover_probability_method,
+            self._crossover,
+            definitions.CROSSOVER_PROBABILITY_METHOD_STRINGS,
+            DEFAULT_CROSSOVER_PROBABILITY_METHOD,
+            DEFAULT_CROSSOVER_PROBABILITY_METHOD,
+        )
+
+    @crossover_probability_method.setter
+    def crossover_probability_method(self, value: Optional[str]):
+        self._crossover_probability_method = _prepare_optional_option(value, "crossover_probability_method")
 
     @property
     def requested_cost(self) -> float:

@@ -270,10 +270,8 @@ class CommonOptionsValidator(BaseOptionsValidator):
         elif self.options.max_attempt_no < 1 or self.options.max_attempt_no > 65536:
             self._add_message("Max Attempt No must be type an int between 1 and 65536!")
             rslt &= False
-        if (
-            self.options.candidate_solution_mutation == definitions.VARIABLE_COLUMNAR_DIVERSITY
-            or definitions.VARIABLE_COLUMNAR_DIVERSITY in self.options.candidate_solution_mutation
-        ):
+        rslt &= self._check_rate_and_selection_options()
+        if definitions.VARIABLE_COLUMNAR_DIVERSITY in self.options.candidate_solution_mutation_selection:
             if self.options.variable_columnar_diversity_mutation_decision_variable_sampling is None:
                 self._add_message(
                     "Variable Columnar Diversity Mutation Decision Variable Sampling must not be None!"
@@ -286,42 +284,6 @@ class CommonOptionsValidator(BaseOptionsValidator):
                     "Variable Columnar Diversity Mutation Decision Variable Sampling must be type str!"
                 )
                 rslt &= False
-        if self.options.candidate_solution_mutation is None:
-            self._add_message("Candidate Solution Mutation must not be None!")
-            rslt &= False
-        elif not isinstance(self.options.candidate_solution_mutation, str):
-            self._add_message("Candidate Solution Mutation must be type str!")
-            rslt &= False
-        elif definitions.PARAM_SEPARATOR in self.options.candidate_solution_mutation:
-            mutator_strings = [
-                ms.strip()
-                for ms in self.options.candidate_solution_mutation.split(
-                    definitions.PARAM_SEPARATOR
-                )
-            ]
-            for mutator_string in mutator_strings:
-                if mutator_string not in definitions.CANDIDATE_SOLUTION_MUTATION_STRINGS:
-                    self._add_message(
-                        "Invalid value of Candidate Solution Mutation:\
-                            {0}. Allowed values: {1}".format(
-                            mutator_string,
-                            self._get_allowed_values(
-                                definitions.CANDIDATE_SOLUTION_MUTATION_STRINGS
-                            ),
-                        )
-                    )
-                    rslt &= False
-        elif (
-            self.options.candidate_solution_mutation
-            not in definitions.CANDIDATE_SOLUTION_MUTATION_STRINGS
-        ):
-            self._add_message(
-                "Invalid value of Candidate Solution Mutation: {0}. Allowed values: {1}".format(
-                    self.options.candidate_solution_mutation,
-                    self._get_allowed_values(definitions.CANDIDATE_SOLUTION_MUTATION_STRINGS),
-                )
-            )
-            rslt &= False
         if self.options.exit_check is None:
             self._add_message("Exit Check must not be None!")
             rslt &= False
@@ -336,7 +298,10 @@ class CommonOptionsValidator(BaseOptionsValidator):
                 )
             )
             rslt &= False
-        if self.options.candidate_solution_mutation == definitions.VARIABLE_COLUMNAR_DIVERSITY:
+        if (
+            self.options.candidate_solution_mutation_rate == definitions.VARIABLE_COLUMNAR_DIVERSITY
+            and self.options.candidate_solution_mutation_selection == definitions.VARIABLE_COLUMNAR_DIVERSITY
+        ):
             if self.options.variable_columnar_diversity_mutation_decision_variable_sampling is None:
                 self._add_message(
                     "Variable Columnar Diversity Mutation Decision Variable Selection must not be None!"
@@ -369,10 +334,7 @@ class CommonOptionsValidator(BaseOptionsValidator):
         elif not isinstance(self.options.must_mutate_for_same_parents, bool):
             self._add_message("Must Mutate For Same Parents must be type bool!")
             rslt &= False
-        if (
-            self.options.population_mutation == definitions.COST_DIVERSITY
-            or definitions.PARENT_DIVERSITY in self.options.population_mutation
-        ):
+        if definitions.PARENT_DIVERSITY in self.options.population_mutation_selection:
             if self.options.parent_diversity_mutation_candidate_solution_sampling is None:
                 self._add_message(
                     "Parent Diversity Mutation Candidate Solution Sampling must not be None!"
@@ -393,42 +355,6 @@ class CommonOptionsValidator(BaseOptionsValidator):
                 Sampling cannot have the value below half population!",
             ):
                 rslt &= False
-        if self.options.population_mutation is None:
-            self._add_message("Population Mutation must not be None!")
-            rslt &= False
-        elif not isinstance(self.options.population_mutation, str):
-            self._add_message("Population Mutation must be type str!")
-            rslt &= False
-        elif definitions.PARAM_SEPARATOR in self.options.population_mutation:
-            mutator_strings = [
-                ms.strip()
-                for ms in self.options.population_mutation.split(
-                    definitions.PARAM_SEPARATOR
-                )
-            ]
-            for mutator_string in mutator_strings:
-                if mutator_string not in definitions.POPULATION_MUTATION_STRINGS:
-                    self._add_message(
-                        "Invalid value of Population Mutation:\
-                            {0}. Allowed values: {1}".format(
-                            mutator_string,
-                            self._get_allowed_values(
-                                definitions.POPULATION_MUTATION_STRINGS
-                            ),
-                        )
-                    )
-                    rslt &= False
-        elif (
-            self.options.population_mutation
-            not in definitions.POPULATION_MUTATION_STRINGS
-        ):
-            self._add_message(
-                "Invalid value of Population Mutation: {0}. Allowed values: {1}".format(
-                    self.options.population_mutation,
-                    self._get_allowed_values(definitions.POPULATION_MUTATION_STRINGS),
-                )
-            )
-            rslt &= False
         if self.options.decision_variable_mutation is None:
             self._add_message("Decision Variable Mutation must not be None!")
             rslt &= False
@@ -529,6 +455,60 @@ class CommonOptionsValidator(BaseOptionsValidator):
             rslt &= False
         rslt &= self._check_max_evaluations(population_size)
         return rslt
+
+    def _check_rate_and_selection_options(self) -> bool:
+        """
+        Checks the rate and selection parameters, and the deprecated parameters which combined them.
+        """
+        ga = self.options
+        for name, allowed, replacements in (
+            (
+                "population_mutation",
+                definitions.POPULATION_MUTATION_STRINGS,
+                ("population_mutation_rate", "population_mutation_selection"),
+            ),
+            (
+                "candidate_solution_mutation",
+                definitions.CANDIDATE_SOLUTION_MUTATION_STRINGS,
+                ("candidate_solution_mutation_rate", "candidate_solution_mutation_selection"),
+            ),
+        ):
+            value = getattr(ga, name)
+            if value is None:
+                continue
+            self._check_tokens(name, value, allowed)
+            for replacement in replacements:
+                if getattr(ga, "_" + replacement) is not None:
+                    self._add_message(
+                        "Both {0} and its replacement {1} are set!".format(name, replacement)
+                    )
+        if ga._crossover_probability_method is not None and any(
+            token.strip() in definitions.CROSSOVER_PROBABILITY_METHOD_STRINGS
+            for token in str(ga.crossover).split(definitions.PARAM_SEPARATOR)
+        ):
+            self._add_message(
+                "The crossover probability method is set both in crossover and in crossover_probability_method!"
+            )
+        for name, allowed in (
+            ("population_mutation_rate", definitions.POPULATION_MUTATION_RATE_STRINGS),
+            ("population_mutation_selection", definitions.POPULATION_MUTATION_SELECTION_STRINGS),
+            ("candidate_solution_mutation_rate", definitions.CANDIDATE_SOLUTION_MUTATION_RATE_STRINGS),
+            ("candidate_solution_mutation_selection", definitions.CANDIDATE_SOLUTION_MUTATION_SELECTION_STRINGS),
+            ("crossover_probability_method", definitions.CROSSOVER_PROBABILITY_METHOD_STRINGS),
+        ):
+            self._check_tokens(name, getattr(ga, name), allowed)
+        return True
+
+    def _check_tokens(self, name: str, value, allowed) -> None:
+        if not isinstance(value, str):
+            self._add_message("{0} must be type str!".format(name))
+        for token in value.split(definitions.PARAM_SEPARATOR):
+            if token.strip() not in allowed:
+                self._add_message(
+                    "Invalid value of {0}: {1}. Allowed values: {2}".format(
+                        name, token.strip(), self._get_allowed_values(allowed)
+                    )
+                )
 
     def _check_max_evaluations(self, population_size: int) -> bool:
         max_evaluations = self.options.max_evaluations

@@ -155,6 +155,13 @@ class GAFactory(BaseGAFactory):
         self._mutation_focus = None
         self._mutation_focus_options = None
 
+    @staticmethod
+    def _split_option(value: str) -> List[str]:
+        """
+        The tokens of a comma-separated option value
+        """
+        return [token.strip() for token in value.split(definitions.PARAM_SEPARATOR)]
+
     def _get_mutation_focus(self):
         """
         The mutation focus shared by the mutation components, or None if mutation_focus_generations is not set.
@@ -241,24 +248,12 @@ class GAFactory(BaseGAFactory):
         """
         return self._get_decision_variable_mutator_combined()
 
-    def _population_mutation_options_validation(self):
-        """
-        Validates population mutator options
-        """
-        mutator_strings = self._ga.population_mutation.split(
-            definitions.PARAM_SEPARATOR
-        )
-        for s in mutator_strings:
-            if s.strip() not in definitions.POPULATION_MUTATION_STRINGS:
-                raise Exception(s + " is not defined as option for population mutation")
-
     def _make_candidate_solution_mutation_selector(
         self, population_mutator_string=None
     ) -> BaseCandidateSolutionMutationSelector:
         """
         Population Mutator Instance
         """
-        self._population_mutation_options_validation()
         return self._get_candidate_solution_mutation_selector_combined()
 
     def _get_candidate_solution_mutation_selector(self) -> BaseCandidateSolutionMutationSelector:
@@ -276,10 +271,8 @@ class GAFactory(BaseGAFactory):
             raise Exception("_ga object must not be None!")
         if self.candidate_solution_mutation_rate_determinator is not None:
             return self.candidate_solution_mutation_rate_determinator
-        mutator_strings = [
-            ms.strip()
-            for ms in self._ga.population_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
+        mutator_strings = self._split_option(self._ga.population_mutation_rate)
+        selection_strings = self._split_option(self._ga.population_mutation_selection)
         candidate_solution_mutation_rate_determinators: List[
             BaseCandidateSolutionMutationRateDeterminator
         ] = []
@@ -316,7 +309,7 @@ class GAFactory(BaseGAFactory):
                 main_candidate_solution_mutation_rate_determinator.append(determinator)
         if (
             definitions.RANDOM in mutator_strings
-            and definitions.PARENT_DIVERSITY in mutator_strings
+            and definitions.PARENT_DIVERSITY in selection_strings
         ):
             helper_candidate_solution_mutation_rate_determinator: (
                 BaseCandidateSolutionMutationRateDeterminator
@@ -338,10 +331,7 @@ class GAFactory(BaseGAFactory):
         """
         if self._ga is None:
             raise Exception("_ga object must not be None!")
-        mutator_strings = [
-            ms.strip()
-            for ms in self._ga.population_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
+        mutator_strings = self._split_option(self._ga.population_mutation_selection)
         (
             main_candidate_solution_mutation_rate_determinator,
             helper_candidate_solution_mutation_rate_determinator,
@@ -373,16 +363,6 @@ class GAFactory(BaseGAFactory):
                     ),
                 )
             )
-        if len(candidate_solution_mutation_selectors) == 0:
-            candidate_solution_mutation_selectors.append(
-                ParentStructuralDiversityCandidateSolutionMutationSelector(
-                    helper_candidate_solution_mutation_rate_determinator,
-                    self._get_decision_variable_mutation_selector(),
-                    self._get_sampling_method(
-                        self._ga.parent_diversity_mutation_candidate_solution_sampling
-                    ),
-                )
-            )
         if len(candidate_solution_mutation_selectors) == 1:
             return candidate_solution_mutation_selectors[0]
         else:
@@ -394,16 +374,13 @@ class GAFactory(BaseGAFactory):
                 candidate_solution_mutation_selector.append(selector)
         return candidate_solution_mutation_selector
 
-    def _get_decision_variable_mutation_rate_determinators(self):
+    def _get_decision_variable_mutation_rate_determinator(self):
+        """
+        Determinator of the number of mutated decision variables in a candidate solution
+        """
         if self.decision_variable_mutation_rate_determinator is not None:
-            return (
-                self.decision_variable_mutation_rate_determinator,
-                self.decision_variable_mutation_rate_determinator,
-            )
-        mutator_strings = [
-            ms.strip()
-            for ms in self._ga.candidate_solution_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
+            return self.decision_variable_mutation_rate_determinator
+        mutator_strings = self._split_option(self._ga.candidate_solution_mutation_rate)
         decision_variable_mutation_rate_determinators = []
 
         if definitions.RANDOM in mutator_strings:
@@ -433,32 +410,13 @@ class GAFactory(BaseGAFactory):
             )
             for determinator in decision_variable_mutation_rate_determinators:
                 main_decision_variable_mutation_rate_determinator.append(determinator)
-        if (
-            definitions.RANDOM in mutator_strings
-            and definitions.COST_DIVERSITY in mutator_strings
-        ):
-            helper_decision_variable_mutation_rate_determinator = (
-                StrictDecisionVariableMutationRateDeterminator()
-            )
-        else:
-            helper_decision_variable_mutation_rate_determinator = (
-                main_decision_variable_mutation_rate_determinator
-            )
-        focus = self._get_mutation_focus()
-        main_decision_variable_mutation_rate_determinator.focus = focus
-        helper_decision_variable_mutation_rate_determinator.focus = focus
-        return (
-            main_decision_variable_mutation_rate_determinator,
-            helper_decision_variable_mutation_rate_determinator,
-        )
+        main_decision_variable_mutation_rate_determinator.focus = self._get_mutation_focus()
+        return main_decision_variable_mutation_rate_determinator
 
     def _get_crossover_probability_determinator_combined(self) -> BaseCrossoverProbabilityDeterminator:
         if self._ga is None:
             raise Exception("_ga object must not be None!")
-        crossover_strings = [
-            ms.strip()
-            for ms in self._ga.crossover.split(definitions.PARAM_SEPARATOR)
-        ]
+        crossover_strings = self._split_option(self._ga.crossover_probability_method)
 
         crossover_probability_determinator = ComposedCrossoverProbabilityDeterminator()
         if definitions.COST_DIVERSITY in crossover_strings:
@@ -477,35 +435,17 @@ class GAFactory(BaseGAFactory):
         """
         if self._ga is None:
             raise Exception("_ga object must not be None!")
-        mutator_strings = [
-            ms.strip()
-            for ms in self._ga.candidate_solution_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
-        (
-            main_decision_variable_mutation_rate_determinator,
-            helper_decision_variable_mutation_rate_determinator,
-        ) = self._get_decision_variable_mutation_rate_determinators()
+        mutator_strings = self._split_option(self._ga.candidate_solution_mutation_selection)
+        rate_determinator = self._get_decision_variable_mutation_rate_determinator()
         decision_variable_mutation_selectors = []
         if definitions.RANDOM in mutator_strings:
             decision_variable_mutation_selectors.append(
-                RandomDecisionVariableMutationSelector(
-                    helper_decision_variable_mutation_rate_determinator, self.get_decision_variable_mutator()
-                ),
+                RandomDecisionVariableMutationSelector(rate_determinator, self.get_decision_variable_mutator()),
             )
         if definitions.VARIABLE_COLUMNAR_DIVERSITY in mutator_strings:
             decision_variable_mutation_selectors.append(
                 VariableColumnarDiversityDecisionVariableMutationSelector(
-                    helper_decision_variable_mutation_rate_determinator,
-                    self.get_decision_variable_mutator(),
-                    self._get_sampling_method(
-                        self._ga.variable_columnar_diversity_mutation_decision_variable_sampling
-                    ),
-                )
-            )
-        if len(decision_variable_mutation_selectors) == 0:
-            decision_variable_mutation_selectors.append(
-                VariableColumnarDiversityDecisionVariableMutationSelector(
-                    helper_decision_variable_mutation_rate_determinator,
+                    rate_determinator,
                     self.get_decision_variable_mutator(),
                     self._get_sampling_method(
                         self._ga.variable_columnar_diversity_mutation_decision_variable_sampling
@@ -516,34 +456,16 @@ class GAFactory(BaseGAFactory):
             decision_variable_mutation_selector = decision_variable_mutation_selectors[0]
         else:
             decision_variable_mutation_selector = self.get_composed_decision_variable_mutation_selector(
-                main_decision_variable_mutation_rate_determinator,
-                decision_variable_mutation_selectors,
-                helper_decision_variable_mutation_rate_determinator,
+                rate_determinator, decision_variable_mutation_selectors
             )
         decision_variable_mutation_selector.focus = self._get_mutation_focus()
         return decision_variable_mutation_selector
 
     def get_composed_decision_variable_mutation_selector(
-        self,
-        main_decision_variable_mutation_rate_determinator,
-        decision_variable_mutation_selectors,
-        helper_decision_variable_mutation_rate_determinator,
+        self, rate_determinator, decision_variable_mutation_selectors
     ):
-        if not decision_variable_mutation_selectors:
-            decision_variable_mutation_selectors.append(
-                VariableColumnarDiversityDecisionVariableMutationSelector(
-                    helper_decision_variable_mutation_rate_determinator,
-                    self.get_decision_variable_mutator(),
-                    self._get_sampling_method(
-                        self._ga.variable_columnar_diversity_mutation_decision_variable_sampling
-                    ),
-                )
-            )
-            decision_variable_mutation_selectors.append(
-                RandomDecisionVariableMutationSelector(helper_decision_variable_mutation_rate_determinator)
-            )
         decision_variable_mutation_selector = ComposedDecisionVariableMutationSelector(
-            main_decision_variable_mutation_rate_determinator, self.get_decision_variable_mutator()
+            rate_determinator, self.get_decision_variable_mutator()
         )
         for selector in decision_variable_mutation_selectors:
             decision_variable_mutation_selector.append(selector)
@@ -621,30 +543,19 @@ class GAFactory(BaseGAFactory):
         """
         Decision Variable Updater Instance
         """
-        population_mutator_strings = [
-            ms.strip()
-            for ms in self._ga.population_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
-        candidate_solution_mutator_strings = [
-            ms.strip()
-            for ms in self._ga.candidate_solution_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
-        decision_variable_mutator_strings = [
-            ms.strip()
-            for ms in self._ga.decision_variable_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
-        crossover_strings = [
-            ms.strip()
-            for ms in self._ga.crossover.split(definitions.PARAM_SEPARATOR)
-        ]
         # The columnar diversity coefficients of the decision variables are also needed by the
         # crossover probability method. Without them they stay NaN, and so does the probability.
-        all_strings = (
-            population_mutator_strings
-            + candidate_solution_mutator_strings
-            + decision_variable_mutator_strings
-            + crossover_strings
-        )
+        all_strings = [
+            token
+            for value in (
+                self._ga.population_mutation_rate,
+                self._ga.candidate_solution_mutation_rate,
+                self._ga.candidate_solution_mutation_selection,
+                self._ga.decision_variable_mutation,
+                self._ga.crossover_probability_method,
+            )
+            for token in self._split_option(value)
+        ]
         if definitions.VARIABLE_COLUMNAR_DIVERSITY in all_strings:
             return ColumnarDiversityDecisionVariableUpdater()
         return BaseDecisionVariableUpdater()
@@ -653,14 +564,7 @@ class GAFactory(BaseGAFactory):
         return ParentDiversityCandidateSolutionUpdater()
 
     def get_candidate_solution_updater(self):
-        population_mutator_strings = [
-            ms.strip()
-            for ms in self._ga.population_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
-        if (
-            not population_mutator_strings
-            or definitions.PARENT_DIVERSITY in population_mutator_strings
-        ):
+        if definitions.PARENT_DIVERSITY in self._split_option(self._ga.population_mutation_selection):
             return ParentDiversityCandidateSolutionUpdater()
         return BaseCandidateSolutionUpdater()
 
@@ -668,20 +572,10 @@ class GAFactory(BaseGAFactory):
         """
         Population Updater Instance
         """
-        population_mutator_strings = [
-            ms.strip()
-            for ms in self._ga.population_mutation.split(definitions.PARAM_SEPARATOR)
-        ]
-        crossover_strings = [
-            ms.strip()
-            for ms in self._ga.crossover.split(definitions.PARAM_SEPARATOR)
-        ]
         # The relative cost diversity coefficient is also needed by the crossover probability
         # method. Without the updater it stays NaN, and so does the probability.
-        if (
-            not population_mutator_strings
-            or definitions.COST_DIVERSITY in population_mutator_strings
-            or definitions.COST_DIVERSITY in crossover_strings
-        ):
+        if definitions.COST_DIVERSITY in self._split_option(
+            self._ga.population_mutation_rate
+        ) or definitions.COST_DIVERSITY in self._split_option(self._ga.crossover_probability_method):
             return CostDiversityPopulationUpdater()
         return BasePopulationUpdater()

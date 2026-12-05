@@ -25,9 +25,16 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   each with a `base_*` abstract class. `GAFactory` (`gadapt/factory/ga_factory.py`) builds all of them from
   the options; users customise by subclassing it and overriding a `_get_*` method. The factory is only
   initialised inside `GA.execute()`, so don't create option-dependent objects before that.
-- Mutation/crossover choices are comma-separated strings (`"cost_diversity,parent_diversity"`); the valid
-  tokens live in `gadapt/ga_model/definitions.py`. `crossover` also carries the probability method
-  (`"blending,cost_diversity"`).
+- Mutation/crossover choices are comma-separated strings (`"cost_diversity,variable_columnar_diversity"`); the valid
+  tokens live in `gadapt/ga_model/definitions.py`. How many to mutate and which ones are separate parameters
+  (`population_mutation_rate` / `_selection`, `candidate_solution_mutation_rate` / `_selection`), and so are
+  `crossover` (the operator) and `crossover_probability_method`. The deprecated combined forms (`population_mutation`,
+  `candidate_solution_mutation`, `"blending,cost_diversity"`) are resolved by the `GA` properties (`_resolve_option`),
+  so read the new properties, never the deprecated ones.
+- The decision-variable **rate determinator alone** decides how many decision variables are mutated (called once, in
+  `BaseDecisionVariableMutationSelector.mutate`). A selector only picks which ones: `_mutate_candidate_solution` mutates
+  `number_of_mutation_decision_variables` not-yet-mutated variables and returns the count; the composed selector splits
+  that count randomly between its selectors. Do not draw another random count in a selector.
 - Model: `Population` -> `CandidateSolution` -> `VariableValue` (a value) -> `DecisionVariable` (bounds, step, shared by variable values).
 
 ## Behaviour to keep in mind
@@ -40,9 +47,9 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   It is a real cost late in a run (many retries once the search converges), but it avoids repeated evaluations.
 - Two coefficients are NaN unless the updater that computes them is created, and the factory creates each only when its token
   appears in a relevant option: `columnar_diversity_coefficient` (`ColumnarDiversityDecisionVariableUpdater`, token
-  `variable_columnar_diversity` in a mutation **or crossover** option, see `_get_decision_variable_updater`) and
-  `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation` **or
-  `crossover`**, see `_get_population_updater`). Anything new that reads one of them must be covered there. A NaN crossover
+  `variable_columnar_diversity` in a mutation rate, selection or value option **or `crossover_probability_method`**, see `_get_decision_variable_updater`) and
+  `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation_rate` **or
+  `crossover_probability_method`**, see `_get_population_updater`). Anything new that reads one of them must be covered there. A NaN crossover
   probability used to hang `BaseCrossover._mate_pair` forever; it is now an error.
 - `normal_distribution_mutation_min_std_dev_decay_generations` (default `None` = off) is an opt-in: the lower bound of the Gaussian mutation's
   standard deviation is divided by 10 per N consecutive generations without improvement of the minimal cost (`Population.generations_without_improvement`,
@@ -51,10 +58,12 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   min std dev 1e-4 + decay 2.5 gives ~1.8 orders of magnitude lower median gap for ~20% more evaluations; a fixed floor below one step
   hurts discrete variables, and a fixed floor <= 1e-5 hurts 20 variables (the 600-generation cap is reached before convergence).
 - `mutation_focus_generations` (default `None` = off) is an opt-in `MutationFocus` (`operations/mutation/mutation_focus.py`) created by the factory and set as
-  `.focus` on the decision-variable mutation selector, the rate determinators (main and helper) and every `ComposedDecisionVariableMutator`. While the minimal cost
+  `.focus` on the decision-variable mutation selector, the rate determinator and every `ComposedDecisionVariableMutator`. While the minimal cost
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability
   `mutation_focus_exploration_probability` per mutated candidate solution it is skipped. With it off no random numbers are drawn and results must stay
   bit-identical (compare seeded runs against `git archive HEAD`). Benchmark: `benchmarks/mutation_focus.py`.
+  Since the rate determinator is called once per mutation (it was nested before), the count is scaled once; with focus 5 + std dev
+  decay the paired benchmark showed slightly worse gaps than before in a few 10/20-variable cells (rosenbrock, rastrigin).
 - `saturation_to_reset` (default `None` = off) is an opt-in `SaturationReset` (`operations/saturation_reset/saturation_reset.py`), created per run by
   `factory.get_saturation_reset()` (not cached: it keeps run state) and called at the end of `GAExecutor.find_costs`. It keeps its own count of consecutive
   generations without improvement (restarts after each switch). At N: narrow the min/max of every **continuous** decision variable (`not is_discrete`, so

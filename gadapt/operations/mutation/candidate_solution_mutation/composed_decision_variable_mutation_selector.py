@@ -12,7 +12,8 @@ from gadapt.operations.mutation.decision_variable_mutation.base_decision_variabl
 
 class ComposedDecisionVariableMutationSelector(BaseDecisionVariableMutationSelector):
     """
-    Allows for the composition of multiple mutation selectors and applies them sequentially to the candidate solution.
+    Allows for the composition of multiple mutation selectors. The number of mutated decision variables
+    is randomly split between them, and they are applied sequentially to the candidate solution.
     """
 
     def __init__(
@@ -38,18 +39,12 @@ class ComposedDecisionVariableMutationSelector(BaseDecisionVariableMutationSelec
             raise Exception("at least one selector must be added")
         if len(self.selectors) > 1:
             random.shuffle(self.selectors)
-        nmg = 0
-        number_of_mutation_decision_variables = (
-            self._decision_variable_mutation_rate_determinator.get_number_of_mutation_decision_variables(
-                self.candidate_solution, self.number_of_mutation_decision_variables
-            )
-        )
-        if number_of_mutation_decision_variables == 0:
-            number_of_mutation_decision_variables = 1
-        for s in self.selectors:
-            if nmg < number_of_mutation_decision_variables:
-                s.number_of_mutation_decision_variables = number_of_mutation_decision_variables - nmg
-                s.candidate_solution = self.candidate_solution
-                mg = s._mutate_candidate_solution()
-                nmg += mg
-        return nmg
+        remaining = self.number_of_mutation_decision_variables
+        for i, s in enumerate(self.selectors):
+            if remaining < 1:
+                break
+            is_last = i == len(self.selectors) - 1
+            s.number_of_mutation_decision_variables = remaining if is_last else random.randint(1, remaining)
+            s.candidate_solution = self.candidate_solution
+            remaining -= s._mutate_candidate_solution()
+        return self.number_of_mutation_decision_variables - remaining
