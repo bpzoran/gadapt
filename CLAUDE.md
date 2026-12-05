@@ -48,8 +48,8 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
 - Two coefficients are NaN unless the updater that computes them is created, and the factory creates each only when its token
   appears in a relevant option: `columnar_diversity_coefficient` (`ColumnarDiversityDecisionVariableUpdater`, token
   `variable_columnar_diversity` in a mutation rate, selection or value option **or `crossover_probability_method`**, see `_get_decision_variable_updater`) and
-  `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation_rate` **or
-  `crossover_probability_method`**, see `_get_population_updater`). Anything new that reads one of them must be covered there. A NaN crossover
+  `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation_rate`,
+  `crossover_probability_method` **or `decision_variable_mutation`**, see `_get_population_updater`). Anything new that reads one of them must be covered there. A NaN crossover
   probability used to hang `BaseCrossover._mate_pair` forever; it is now an error.
 - `normal_distribution_mutation_min_std_dev_decay_generations` (default `None` = off) is an opt-in: the lower bound of the Gaussian mutation's
   standard deviation is divided by 10 per N consecutive generations without improvement of the minimal cost (`Population.generations_without_improvement`,

@@ -572,10 +572,16 @@ class GAFactory(BaseGAFactory):
         """
         Population Updater Instance
         """
-        # The relative cost diversity coefficient is also needed by the crossover probability
-        # method. Without the updater it stays NaN, and so does the probability.
-        if definitions.COST_DIVERSITY in self._split_option(
-            self._ga.population_mutation_rate
-        ) or definitions.COST_DIVERSITY in self._split_option(self._ga.crossover_probability_method):
+        # The relative cost diversity coefficient is needed by the mutation rate, by the crossover
+        # probability method (without the updater it stays NaN, and so does the probability) and by
+        # the decision variable mutator (it would fall back to a fixed standard deviation).
+        if any(
+            definitions.COST_DIVERSITY in self._split_option(value)
+            for value in (
+                self._ga.population_mutation_rate,
+                self._ga.crossover_probability_method,
+                self._ga.decision_variable_mutation,
+            )
+        ):
             return CostDiversityPopulationUpdater()
         return BasePopulationUpdater()
