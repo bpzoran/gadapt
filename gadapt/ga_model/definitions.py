@@ -26,6 +26,9 @@ NOT_IMPLEMENTED = "not implemented"
 EXTREME_POINTED = "extreme_pointed"
 NORMAL_DISTRIBUTION = "normal_distribution"
 FIXED = "fixed"
+SURVIVORS = "survivors"
+EVALUATED = "evaluated"
+PARENT_POOL_STRINGS = [SURVIVORS, EVALUATED]
 POPULATION_MUTATION_STRINGS = [
     COST_DIVERSITY,
     PARENT_DIVERSITY,

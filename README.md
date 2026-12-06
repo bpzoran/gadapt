@@ -209,6 +209,11 @@ Supported values:
 - *"from_top_to_bottom"* - From Top To Bottom selection algorithm starts at the top of the list and pairs the candidate solutions two at a time until the top kept candidate solutions are selected for mating. Thus, the algorithm pairs odd rows with even rows.  
 - *"random"* - Random selection algorithm uses a uniform random number generator to select candidate solutions.  
 
+**parent_pool**=*"survivors"* - The candidate solutions that the parents are selected from (*parent_selection* chooses how).  
+Supported values:
+- *"survivors"* - The candidate solutions that were kept after the costs were found (the best *keep_elitism_percentage* of the population). The offspring that were not kept never become parents.  
+- *"evaluated"* - All candidate solutions that were evaluated in the generation: the kept ones and the offspring that were not kept. Parents can then be worse than the kept candidate solutions, so the selection pressure is lower and the population stays diverse for longer, which can prevent the population from converging to a local optimum too early. The kept candidate solutions are still the best *keep_elitism_percentage* of the population.  
+
 **crossover**=*"blending"* - The crossover algorithm.  
 Supported values:
 - *"blending"* - Blending crossover combines variable values from the two parents into new variable values in offsprings. One value of the offspring variable comes from a combination of the two corresponding values of the parental decision variables  

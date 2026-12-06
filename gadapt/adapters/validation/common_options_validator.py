@@ -438,6 +438,11 @@ class CommonOptionsValidator(BaseOptionsValidator):
         ):
             self._add_message("Mutation Focus Exploration Probability must be a number between 0 and 1!")
             rslt &= False
+        if self.options.parent_pool not in definitions.PARENT_POOL_STRINGS:
+            self._add_message(
+                "Parent Pool must be one of: {0}!".format(self._get_allowed_values(definitions.PARENT_POOL_STRINGS))
+            )
+            rslt &= False
         blx_alpha = self.options.crossover_blx_alpha
         if isinstance(blx_alpha, bool) or not isinstance(blx_alpha, (int, float)) or not blx_alpha >= 0.0:
             self._add_message("Crossover BLX Alpha must be a number equal to or greater than 0!")

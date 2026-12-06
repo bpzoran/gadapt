@@ -1,3 +1,4 @@
+from gadapt.ga_model import definitions
 from gadapt.operations.parent_selection.base_parent_selector import BaseParentSelector
 from gadapt.operations.sampling.base_sampling import BaseSampling
 
@@ -17,6 +18,7 @@ class SamplingParentSelector(BaseParentSelector):
         self._sampling = sampling
 
     def _select_potential_parents(self):
-        return self._sampling.get_sample(
-            self.population.candidate_solutions, len(self.population), lambda c: c.cost_value
-        )
+        pool = self.population.candidate_solutions
+        if self.population.options.parent_pool == definitions.EVALUATED and self.population.evaluated_candidate_solutions:
+            pool = self.population.evaluated_candidate_solutions
+        return self._sampling.get_sample(pool, len(pool), lambda c: c.cost_value)

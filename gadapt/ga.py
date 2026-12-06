@@ -161,6 +161,7 @@ class GA:
         candidate_solution_mutation_rate: Optional[str] = None,
         candidate_solution_mutation_selection: Optional[str] = None,
         crossover_probability_method: Optional[str] = None,
+        parent_pool: str = definitions.SURVIVORS,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -272,6 +273,11 @@ class GA:
 
             crossover_probability_method: How the crossover probability is determined: "fixed"
             (default), "cost_diversity" and/or "variable_columnar_diversity".
+
+            parent_pool: The candidate solutions the parents are selected from: "survivors"
+            (default), the candidate solutions that were kept (see keep_elitism_percentage), or
+            "evaluated", all candidate solutions of the generation, including the offspring that were
+            not kept.
 
             decision_variable_mutation: The type of assigning values to decision variables in the mutation
 
@@ -406,6 +412,7 @@ class GA:
         self.number_of_generations = number_of_generations
         self.max_attempt_no = max_attempt_no
         self.parent_selection = parent_selection
+        self.parent_pool = parent_pool
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -1042,6 +1049,27 @@ class GA:
     @parent_selection.setter
     def parent_selection(self, value: str):
         self._parent_selection = ga_utils.prepare_string(value)
+
+    @property
+    def parent_pool(self) -> str:
+        """
+        The candidate solutions that the parents are selected from (parent_selection chooses how).
+
+        Supported values:
+
+        **"survivors"** - The candidate solutions that were kept after the costs were found (the best
+        keep_elitism_percentage of the population). The offspring that were not kept never become parents.
+
+        **"evaluated"** - All the candidate solutions that were evaluated in the generation: the kept
+        ones and the offspring that were not kept. Parents can then be worse than the kept candidate solutions, and the
+        selection pressure is lower, which keeps the population diverse for longer. The kept candidate
+        solutions are still the best keep_elitism_percentage of the population.
+        """
+        return self._parent_pool
+
+    @parent_pool.setter
+    def parent_pool(self, value: str):
+        self._parent_pool = ga_utils.prepare_string(value)
 
     @property
     def crossover(self) -> str:

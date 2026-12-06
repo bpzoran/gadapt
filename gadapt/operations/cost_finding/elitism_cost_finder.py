@@ -2,6 +2,7 @@ import math
 from typing import List
 
 from gadapt.adapters.ga_logging.logging_settings import gadapt_log_info
+from gadapt.ga_model import definitions
 from gadapt.ga_model.candidate_solution import CandidateSolution
 from gadapt.operations.cost_finding.base_cost_finder import BaseCostFinder
 
@@ -39,6 +40,8 @@ class ElitismCostFinder(BaseCostFinder):
         better_candidate_solutions: List[CandidateSolution] = self.population.get_sorted(
             key=lambda x: x.cost_value
         )
+        if self.population.options.parent_pool == definitions.EVALUATED:
+            self.population.evaluated_candidate_solutions = list(better_candidate_solutions)
         better_candidate_solutions = better_candidate_solutions[:self.population.options.keep_number]
         self.population.best_individual = better_candidate_solutions[0]
         self.population.min_cost = (

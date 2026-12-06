@@ -5,7 +5,7 @@ Population
 import math
 import sys
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 import gadapt.adapters.string_operation.ga_strings as ga_strings
 import gadapt.ga_model.definitions as definitions
@@ -50,6 +50,8 @@ class Population:
         self.number_of_evaluations_per_generation: List[int] = []
         self.evaluation_budget_reached = False
         self.generations_without_improvement = 0
+        # all candidate solutions evaluated in the last generation, kept or not (set only if parent_pool is "evaluated")
+        self.evaluated_candidate_solutions: Optional[List[CandidateSolution]] = None
 
     def __iter__(self):
         return PopulationIterator(self)
