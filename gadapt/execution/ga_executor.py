@@ -1,3 +1,4 @@
+import math
 from typing import List, Tuple, Optional
 
 import gadapt.ga_model.message_levels as message_levels
@@ -47,6 +48,7 @@ class GAExecutor:
         self.ga_options.stagnation_generations_function = lambda: self.population.generations_without_improvement
         if self.population is None:
             raise Exception("population object is None!")
+        self.decision_variable_mutator.start_run()
         results = GAResults()
         results.initial_population = self.population.clone()
         try:
@@ -98,7 +100,10 @@ class GAExecutor:
         """
         self.population.previous_avg_cost = self.population.avg_cost
         self.population.previous_min_cost = self.population.min_cost
+        new_candidate_solutions = [c for c in self.population if math.isnan(c.cost_value)]
         self.cost_finder.find_costs(self.population)
+        for candidate_solution in new_candidate_solutions:
+            self.decision_variable_mutator.learn(candidate_solution)
         self.population.update_generations_without_improvement()
         self.decision_variable_updater.update_decision_variables(self.population)
         self.population_updater.update_population(self.population)

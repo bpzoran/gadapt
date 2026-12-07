@@ -19,6 +19,14 @@ class ComposedDecisionVariableMutator(BaseDecisionVariableMutator):
         """
         self.mutators.append(mutator)
 
+    def start_run(self):
+        for mutator in self.mutators:
+            mutator.start_run()
+
+    def learn(self, candidate_solution):
+        for mutator in self.mutators:
+            mutator.learn(candidate_solution)
+
     def _make_mutated_value(self):
         if self.variable_value is None:
             raise Exception("Variable value must not be null")

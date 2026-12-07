@@ -57,6 +57,12 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   check a seeded run before and after any change to the Gaussian mutators. Measured on the continuous benchmarks (see the benchmark script):
   min std dev 1e-4 + decay 2.5 gives ~1.8 orders of magnitude lower median gap for ~20% more evaluations; a fixed floor below one step
   hurts discrete variables, and a fixed floor <= 1e-5 hurts 20 variables (the 600-generation cap is reached before convergence).
+- `decision_variable_mutation="adaptive_step"` (opt-in, `AdaptiveStepDecisionVariableMutator`) learns a step width per decision variable with a success rule.
+  It is the only mutator with run state: `GAExecutor` calls `start_run()` before a run and `learn(offspring)` after the costs are found (both no-ops in
+  `BaseDecisionVariableMutator`, forwarded by the composed mutator). Success = cost below `CandidateSolution.parent_cost_value` (set in the crossover);
+  only values flagged `VariableValue.adaptive_step` count, not the mutator's own uniform draws (`adaptive_step_random_probability`) - counting those
+  shrank the widths and made results far worse. Measured on 50-variable continuous benchmarks at 40,000 evaluations: much better on shifted Schwefel 1.2,
+  much worse on shifted Rastrigin (separable). Without the token no extra random numbers are drawn and results must stay bit-identical.
 - `mutation_focus_generations` (default `None` = off) is an opt-in `MutationFocus` (`operations/mutation/mutation_focus.py`) created by the factory and set as
   `.focus` on the decision-variable mutation selector, the rate determinator and every `ComposedDecisionVariableMutator`. While the minimal cost
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability

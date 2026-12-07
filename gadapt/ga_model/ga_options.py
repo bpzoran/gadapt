@@ -26,6 +26,7 @@ class GAOptions:
         self._crossover_max_probability = ga.crossover_max_probability
         self._crossover_blx_alpha = ga.crossover_blx_alpha
         self._parent_pool = ga.parent_pool
+        self._adaptive_step_random_probability = ga.adaptive_step_random_probability
         self._set_number_of_mutation_candidate_solutions(ga)
         self._max_attempt_no = ga.max_attempt_no
         self._requested_cost = ga.requested_cost
@@ -222,6 +223,14 @@ class GAOptions:
     @crossover_max_probability.setter
     def crossover_max_probability(self, value: float):
         self._crossover_max_probability = value
+
+    @property
+    def adaptive_step_random_probability(self) -> float:
+        return self._adaptive_step_random_probability
+
+    @adaptive_step_random_probability.setter
+    def adaptive_step_random_probability(self, value: float):
+        self._adaptive_step_random_probability = value
 
     @property
     def parent_pool(self) -> str:

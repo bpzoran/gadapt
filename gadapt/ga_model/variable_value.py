@@ -22,6 +22,7 @@ class VariableValue(RankingModel):
         super().__init__()
         self.decision_variable = decision_variable
         self.value = value
+        self.adaptive_step = False  # the value comes from a step of the adaptive step mutator
         self._rank = -1
         self._cummulative_probability = definitions.FLOAT_NAN
         if self.value is None or math.isnan(self.value):

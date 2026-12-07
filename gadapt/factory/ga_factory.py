@@ -57,6 +57,9 @@ from gadapt.operations.mutation.candidate_solution_mutation.random_decision_vari
 from gadapt.operations.mutation.candidate_solution_mutation.strict_decision_variable_mutation_rate_determinator import (
     StrictDecisionVariableMutationRateDeterminator,
 )
+from gadapt.operations.mutation.decision_variable_mutation.adaptive_step_decision_variable_mutator import (
+    AdaptiveStepDecisionVariableMutator,
+)
 from gadapt.operations.mutation.decision_variable_mutation.base_decision_variable_mutator import BaseDecisionVariableMutator
 from gadapt.operations.mutation.decision_variable_mutation.extreme_pointed_decision_variable_mutator import (
     ExtremePointedDecisionVariableMutator,
@@ -230,6 +233,8 @@ class GAFactory(BaseGAFactory):
             decision_variable_mutators.append(NormalDistributionCostDiversityDecisionVariableMutator(self._options.get_cost_diversity_coefficient_function, self._options.normal_distribution_mutation_min_std_dev, self._options.normal_distribution_mutation_max_std_dev, self._options.normal_distribution_mutation_min_std_dev_decay_generations, self._options.get_stagnation_generations_function))
         elif definitions.NORMAL_DISTRIBUTION in mutator_strings:
             decision_variable_mutators.append(NormalDistributionDecisionVariableMutator())
+        if definitions.ADAPTIVE_STEP in mutator_strings:
+            decision_variable_mutators.append(AdaptiveStepDecisionVariableMutator(self._options.adaptive_step_random_probability, self._options.normal_distribution_mutation_max_std_dev))
         if len(decision_variable_mutators) == 0:
             decision_variable_mutators.append(NormalDistributionDecisionVariableMutator())
             decision_variable_mutators.append(RandomDecisionVariableMutator())

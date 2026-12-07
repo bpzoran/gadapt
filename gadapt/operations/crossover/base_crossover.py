@@ -135,6 +135,9 @@ class BaseCrossover(ABC):
         self._offspring2.mother_id = self._mother.candidate_solution_id
         self._offspring1.father_id = self._father.candidate_solution_id
         self._offspring2.father_id = self._father.candidate_solution_id
+        parent_costs = [c.cost_value for c in (self._mother, self._father) if not math.isnan(c.cost_value)]
+        if parent_costs:
+            self._offspring1.parent_cost_value = self._offspring2.parent_cost_value = min(parent_costs)
         self._all_decision_variables_crossed()
         self._increase_generation()
 

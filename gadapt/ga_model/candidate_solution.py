@@ -27,6 +27,7 @@ class CandidateSolution(RankingModel):
         self._parent_structural_diversity_coefficient = float("NaN")
         self._parent_cost_diversity_coefficient = float("NaN")
         self._cost_value = definitions.FLOAT_NAN
+        self.parent_cost_value = definitions.FLOAT_NAN  # of an offspring: the cost of the better parent
         self._is_immigrant = False
         self._population_generation = population_generation
         self._candidate_solution_id = None

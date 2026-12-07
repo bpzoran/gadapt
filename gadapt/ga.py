@@ -162,6 +162,7 @@ class GA:
         candidate_solution_mutation_selection: Optional[str] = None,
         crossover_probability_method: Optional[str] = None,
         parent_pool: str = definitions.SURVIVORS,
+        adaptive_step_random_probability: float = 0.25,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -278,6 +279,10 @@ class GA:
             (default), the candidate solutions that were kept (see keep_elitism_percentage), or
             "evaluated", all candidate solutions of the generation, including the offspring that were
             not kept.
+
+            adaptive_step_random_probability: The probability that the "adaptive_step" decision
+            variable mutation draws a value anywhere in the range instead of taking a step
+            (default 0.25).
 
             decision_variable_mutation: The type of assigning values to decision variables in the mutation
 
@@ -413,6 +418,7 @@ class GA:
         self.max_attempt_no = max_attempt_no
         self.parent_selection = parent_selection
         self.parent_pool = parent_pool
+        self.adaptive_step_random_probability = adaptive_step_random_probability
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -900,6 +906,11 @@ class GA:
         Higher cost diversity means a higher standard deviation.
 
         **"random"** - Random values are assigned to decision variables
+
+        **"adaptive_step"** - assigns a normally distributed change to the variable selected for mutation. The standard
+        deviation is learned for every decision variable: it grows when an offspring with such a change is better than
+        its parents and shrinks otherwise. With the probability adaptive_step_random_probability, a random value
+        is assigned instead.
         """
         return self._decision_variable_mutation
 
@@ -1049,6 +1060,20 @@ class GA:
     @parent_selection.setter
     def parent_selection(self, value: str):
         self._parent_selection = ga_utils.prepare_string(value)
+
+    @property
+    def adaptive_step_random_probability(self) -> float:
+        """
+        The probability that the "adaptive_step" decision variable mutation draws a value anywhere in the range of the
+        decision variable instead of taking a step from the current value. These draws keep the ability to leave a local
+        optimum; fewer of them mean more fine-tuning. It applies only when decision_variable_mutation contains
+        "adaptive_step". The default is 0.25.
+        """
+        return self._adaptive_step_random_probability
+
+    @adaptive_step_random_probability.setter
+    def adaptive_step_random_probability(self, value: float):
+        self._adaptive_step_random_probability = value if isinstance(value, bool) else ga_utils.try_get_float(value)
 
     @property
     def parent_pool(self) -> str:

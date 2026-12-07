@@ -10,7 +10,18 @@ class BaseDecisionVariableMutator(ABC):
 
     def mutate(self, variable_value: VariableValue):
         self.variable_value = variable_value
+        self.variable_value.adaptive_step = False
         self.variable_value.value = self._make_mutated_value()
+
+    def start_run(self):
+        """
+        Called before a run. A mutator that learns during a run forgets what it learned.
+        """
+
+    def learn(self, candidate_solution):
+        """
+        Called for every offspring after its cost is found. Only a mutator that learns uses it.
+        """
 
     @abstractmethod
     def _make_mutated_value(self):

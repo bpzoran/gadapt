@@ -443,6 +443,10 @@ class CommonOptionsValidator(BaseOptionsValidator):
                 "Parent Pool must be one of: {0}!".format(self._get_allowed_values(definitions.PARENT_POOL_STRINGS))
             )
             rslt &= False
+        probability = self.options.adaptive_step_random_probability
+        if isinstance(probability, bool) or not isinstance(probability, (int, float)) or not 0.0 <= probability <= 1.0:
+            self._add_message("Adaptive Step Random Probability must be a number between 0 and 1!")
+            rslt &= False
         blx_alpha = self.options.crossover_blx_alpha
         if isinstance(blx_alpha, bool) or not isinstance(blx_alpha, (int, float)) or not blx_alpha >= 0.0:
             self._add_message("Crossover BLX Alpha must be a number equal to or greater than 0!")
