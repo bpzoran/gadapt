@@ -1,3 +1,5 @@
+import random
+
 from gadapt.operations.mutation.candidate_solution_mutation.base_decision_variable_mutation_rate_determinator import (
     BaseDecisionVariableMutationRateDeterminator,
 )
@@ -30,7 +32,9 @@ class VariableColumnarDiversityDecisionVariableMutationSelector(RandomDecisionVa
         if number_of_mutation_decision_variables < 1:
             # get_sample would return the whole list
             return 0
-        x_decision_variables.sort(key=lambda g: -g.decision_variable.columnar_diversity_coefficient)
+        # The sampling keeps the given order of equal coefficients. Many are equal (0 once the population has converged), and
+        # without the shuffle the position of a decision variable would decide which of them are mutated.
+        random.shuffle(x_decision_variables)
         decision_variables_for_mutation = self._sampling.get_sample(
             x_decision_variables,
             number_of_mutation_decision_variables,

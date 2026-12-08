@@ -51,6 +51,7 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation_rate`,
   `crossover_probability_method` **or `decision_variable_mutation`**, see `_get_population_updater`). Anything new that reads one of them must be covered there. A NaN crossover
   probability used to hang `BaseCrossover._mate_pair` forever; it is now an error.
+- Many `columnar_diversity_coefficient`s are exactly 0 once the population has converged. The samplings keep the given order of equal keys, so `VariableColumnarDiversityDecisionVariableMutationSelector` shuffles the variable values before sampling; without it the decision variables defined last were mutated several times as often as the first ones.
 - `normal_distribution_mutation_min_std_dev_decay_generations` (default `None` = off) is an opt-in: the lower bound of the Gaussian mutation's
   standard deviation is divided by 10 per N consecutive generations without improvement of the minimal cost (`Population.generations_without_improvement`,
   the same count that drives the exit rule), floored at one step for discrete variables. With it off, results must stay bit-identical:
