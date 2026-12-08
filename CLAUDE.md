@@ -81,6 +81,7 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   never ended (tiny improvements kept resetting the count: 55-70% of the generations narrowed, ~0.1 orders gained) and results were 1-2.7 orders
   worse; with a bare survivors' span (no margin) 10 variables stayed worse than off. A variable is skipped if the narrowed range would make it
   `is_discrete`. The parent-diversity state and `generations_without_improvement` are deliberately not touched. With it off, results must stay bit-identical.
+  A parent can hold a value outside the narrowed bounds (`parent_pool="evaluated"` selects candidate solutions that were not kept), so while `saturation_to_reset` is set `BaseCrossover` clips the offspring values of continuous variables to the current bounds. Anything else that creates values must stay within them too: the columnar diversity updater takes `log(value - min_value + 1)` and the run fails below `min_value - 1`.
 - `max_evaluations` (default `-1` = off) is an **exact** budget of cost-function calls, also usable as `exit_check="evaluations"` (`EvaluationsExitChecker`,
   whose own criterion is only `number_of_generations`). `BaseCostFinder._execute_function` counts every call (even one that raises) in
   `Population.number_of_evaluations`; `ElitismCostFinder._find_costs_for_population` evaluates only what is left of the budget and removes the unevaluated

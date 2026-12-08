@@ -19,6 +19,8 @@ class BaseCrossover(ABC):
     MAX_UNIQUE_ATTEMPTS = 15
     # After this many failed attempts, the offspring are mutated to escape duplicates
     MUTATE_AFTER_ATTEMPT = 5
+    # Set while the bounds can be narrowed (saturation_to_reset): the values of the offspring are then kept within them
+    _clip_to_bounds = False
 
     def __init__(self, candidate_solution_updater: BaseCandidateSolutionUpdater, mutator: BaseDecisionVariableMutationSelector, crossover_rate_determinator: BaseCrossoverProbabilityDeterminator):
         self._current_decision_variable_number = -1
@@ -117,6 +119,7 @@ class BaseCrossover(ABC):
             raise Exception("Mother and father must have the same number of decision variables!")
         self._mother = mother
         self._father = father
+        self._clip_to_bounds = population.options.saturation_to_reset is not None
         self._offspring1 = CandidateSolution(population.population_generation)
         self._offspring2 = CandidateSolution(population.population_generation)
         c_o_p = self._get_crossover_probability(population)
@@ -164,6 +167,11 @@ class BaseCrossover(ABC):
             are_variables_crossed = True
         else:
             var1, var2 = self._mother_variable_value.value, self._father_variable_value.value,
+        if self._clip_to_bounds and not decision_variable_father.is_discrete:
+            # A parent can hold a value outside the narrowed bounds: with parent_pool="evaluated" it can be a candidate
+            # solution that was not kept, and the bounds are narrowed to the values of the kept ones.
+            low, high = decision_variable_father.min_value, decision_variable_father.max_value
+            var1, var2 = min(max(var1, low), high), min(max(var2, low), high)
         self._offspring1.add_variable_value(decision_variable_father, var1)
         self._offspring2.add_variable_value(decision_variable_father, var2)
         return are_variables_crossed
