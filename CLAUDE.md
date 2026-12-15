@@ -5,8 +5,8 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
 
 ## Running and verifying
 - There is **no test suite**. Verify a change by running the README examples (`from gadapt.ga import GA`) and,
-  for anything that affects search behaviour or speed, by a paired-seed benchmark. `benchmarks/std_dev_floor.py` is a template
-  (multiprocessing, the experiments' GA configuration, gap to the known optimum, Wilcoxon per cell); run it from a scratch directory.
+  for anything that affects search behaviour or speed, by a paired-seed benchmark (multiprocessing, the experiments' GA configuration,
+  gap to the known optimum, Wilcoxon per function); there is no benchmark script in the repo, write one in a scratch directory.
 - Use the repo's pyenv Python (`.python-version` = 3.12). Other interpreters on this machine lack NumPy.
 - `logging=True` writes a `log/` folder into the current working directory (git-ignored). Run experiments
   from a scratch directory so it doesn't land in the repo.
@@ -55,9 +55,16 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
 - `normal_distribution_mutation_min_std_dev_decay_generations` (default `None` = off) is an opt-in: the lower bound of the Gaussian mutation's
   standard deviation is divided by 10 per N consecutive generations without improvement of the minimal cost (`Population.generations_without_improvement`,
   the same count that drives the exit rule), floored at one step for discrete variables. With it off, results must stay bit-identical:
-  check a seeded run before and after any change to the Gaussian mutators. Measured on the continuous benchmarks (see the benchmark script):
+  check a seeded run before and after any change to the Gaussian mutators. Measured on the continuous benchmarks:
   min std dev 1e-4 + decay 2.5 gives ~1.8 orders of magnitude lower median gap for ~20% more evaluations; a fixed floor below one step
   hurts discrete variables, and a fixed floor <= 1e-5 hurts 20 variables (the 600-generation cap is reached before convergence).
+  The decay stops at `ABSOLUTE_MIN_STD_DEV` (1e-15, about the resolution of a double; it was 1e-9) and is a sawtooth: after one more
+  decay period at the floor it restarts from `min_std_dev`. Paired benchmark (20 variables, shifted, 100,000 evaluations, 8 seeds, the
+  experiments' separable_functions_20d / all_functions configurations, cost functions without cancellation): with 1e-15 Sphere, Rastrigin,
+  Styblinski-Tang, Elliptic, Levy and Ackley end at a gap of exactly 0 instead of 1e-14..1e-21 (p = 0.008 each), with about the same
+  evaluations to reach 1e-8 and 1e-12; no difference on Griewank, Rosenbrock, Schwefel 1.2, Expanded Schaffer F6. Without the sawtooth the
+  floor of 1e-15 hurt a cost function with limited precision (the usual Styblinski-Tang form, whose value changes only in steps of ~1e-13):
+  the bound stayed at the floor, where no improvement is visible, so it was never restored; with the sawtooth it is as good as 1e-9.
 - `decision_variable_mutation="adaptive_step"` (opt-in, `AdaptiveStepDecisionVariableMutator`) learns a step width per decision variable with a success rule.
   It is the only mutator with run state: `GAExecutor` calls `start_run()` before a run and `learn(offspring)` after the costs are found (both no-ops in
   `BaseDecisionVariableMutator`, forwarded by the composed mutator). Success = cost below `CandidateSolution.parent_cost_value` (set in the crossover);
