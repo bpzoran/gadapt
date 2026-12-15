@@ -26,12 +26,16 @@ def candidate_solution_to_string(c):
         id_str = " " + id_str
     str_res = str_res + id_str + " - "
     for g in c:
-        decimal_places = 12
-        if 12 > g.decision_variable.decimal_places > 0:
-            decimal_places = g.decision_variable.decimal_places
-        str_res += (
-            str(g.decision_variable.variable_id) + ": " + str(round(g.value, decimal_places)) + "; "
-        )
+        if g.decision_variable.decimal_places < 0:
+            # a continuous variable (no step): the full value, since near convergence the candidate solutions differ only far
+            # beyond 12 decimal places
+            value_str = str(g.value)
+        else:
+            decimal_places = 12
+            if 12 > g.decision_variable.decimal_places > 0:
+                decimal_places = g.decision_variable.decimal_places
+            value_str = str(round(g.value, decimal_places))
+        str_res += str(g.decision_variable.variable_id) + ": " + value_str + "; "
     str_res += "Cost value: " + str(c.cost_value) + "; "
     str_res += "Candidate solution generation: " + str(c.candidate_solution_generation) + "; "
     if not (
@@ -87,11 +91,12 @@ def population_to_string(p):
     str_res = ""
     new_line = "\n"
     str_res += "Population number: " + str(p.population_generation) + new_line
+    # the costs in full: rounded to a fixed number of decimals, a cost below 1e-12 was shown as 0.0
     str_res += (
         "Min Cost: "
-        + str(round(p.min_cost, 12))
+        + str(p.min_cost)
         + "; Avg cost: "
-        + str(round(p.avg_cost, 12))
+        + str(p.avg_cost)
         + "; "
     )
     str_res += "Best individual variable values: " + str(p.best_individual)
