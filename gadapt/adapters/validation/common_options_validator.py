@@ -447,6 +447,14 @@ class CommonOptionsValidator(BaseOptionsValidator):
         if isinstance(probability, bool) or not isinstance(probability, (int, float)) or not 0.0 <= probability <= 1.0:
             self._add_message("Adaptive Step Random Probability must be a number between 0 and 1!")
             rslt &= False
+        min_success_rate = self.options.adaptive_step_min_success_rate
+        if min_success_rate is not None and (
+            isinstance(min_success_rate, bool)
+            or not isinstance(min_success_rate, (int, float))
+            or not 0.0 < min_success_rate <= 0.2
+        ):
+            self._add_message("Adaptive Step Min Success Rate must be a number greater than 0 and at most 0.2!")
+            rslt &= False
         blx_alpha = self.options.crossover_blx_alpha
         if isinstance(blx_alpha, bool) or not isinstance(blx_alpha, (int, float)) or not blx_alpha >= 0.0:
             self._add_message("Crossover BLX Alpha must be a number equal to or greater than 0!")

@@ -163,6 +163,7 @@ class GA:
         crossover_probability_method: Optional[str] = None,
         parent_pool: str = definitions.SURVIVORS,
         adaptive_step_random_probability: float = 0.25,
+        adaptive_step_min_success_rate: Optional[float] = None,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -283,6 +284,11 @@ class GA:
             adaptive_step_random_probability: The probability that the "adaptive_step" decision
             variable mutation draws a value anywhere in the range instead of taking a step
             (default 0.25).
+
+            adaptive_step_min_success_rate: Opt-in (default None = off). The target success rate of
+            the "adaptive_step" mutation when the costs of the population have converged; it rises
+            linearly with the relative cost diversity to 0.2 (the fixed target when off). A number
+            greater than 0 and at most 0.2.
 
             decision_variable_mutation: The type of assigning values to decision variables in the mutation
 
@@ -419,6 +425,7 @@ class GA:
         self.parent_selection = parent_selection
         self.parent_pool = parent_pool
         self.adaptive_step_random_probability = adaptive_step_random_probability
+        self.adaptive_step_min_success_rate = adaptive_step_min_success_rate
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -1074,6 +1081,25 @@ class GA:
     @adaptive_step_random_probability.setter
     def adaptive_step_random_probability(self, value: float):
         self._adaptive_step_random_probability = value if isinstance(value, bool) else ga_utils.try_get_float(value)
+
+    @property
+    def adaptive_step_min_success_rate(self) -> Optional[float]:
+        """
+        Opt-in (default None = off). The "adaptive_step" decision variable mutation widens its steps when they succeed
+        and narrows them when they fail, and the width is stable at a target success rate of 0.2 (one success in five).
+        With this set, the target follows the relative cost diversity of the population: 0.2 while the costs are as
+        diverse as in the first population, falling linearly to this value as they converge. A lower target keeps wider
+        steps, which makes it harder to get stuck in one local minimum. A number greater than 0 and at most 0.2. It
+        applies only when decision_variable_mutation contains "adaptive_step".
+        """
+        return self._adaptive_step_min_success_rate
+
+    @adaptive_step_min_success_rate.setter
+    def adaptive_step_min_success_rate(self, value: Optional[float]):
+        if value is None or isinstance(value, bool):
+            self._adaptive_step_min_success_rate = value
+        else:
+            self._adaptive_step_min_success_rate = ga_utils.try_get_float(value)
 
     @property
     def parent_pool(self) -> str:

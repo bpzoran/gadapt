@@ -71,6 +71,13 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   only values flagged `VariableValue.adaptive_step` count, not the mutator's own uniform draws (`adaptive_step_random_probability`) - counting those
   shrank the widths and made results far worse. Measured on 50-variable continuous benchmarks at 40,000 evaluations: much better on shifted Schwefel 1.2,
   much worse on shifted Rastrigin (separable). Without the token no extra random numbers are drawn and results must stay bit-identical.
+  `adaptive_step_min_success_rate` (default `None` = off, 0 < x <= 0.2) makes the 1/5 target follow `relative_cost_diversity_coefficient`
+  (0.2 at full diversity, the given value when converged); only the failure factor changes, `SUCCESS_FACTOR` stays fixed. The factory creates
+  `CostDiversityPopulationUpdater` for it (`_get_population_updater`). The coefficient read in `learn()` is the previous generation's (the updater runs after it).
+  Paired benchmark (adaptive_step alone, pop 32, 40,000 evaluations, 8 seeds; 0.1 and 0.05 vs off): shifted Schwefel 1.2 20/50 variables better 8/8
+  (p = 0.008, 0.05 the stronger), Styblinski-Tang 20/50 better (0.05: gap 0 at 20 variables, 0.51 -> 4e-7 at 50), shifted Rastrigin 20 variables better
+  in 7/8 seeds (finer convergence in the global basin; p = 0.15), 50 variables slightly worse and not significant (median gap 6.2 -> 8.1 / 8.6).
+  With it off, seeded runs are bit-identical to before (checked against `git archive HEAD`).
 - `mutation_focus_generations` (default `None` = off) is an opt-in `MutationFocus` (`operations/mutation/mutation_focus.py`) created by the factory and set as
   `.focus` on the decision-variable mutation selector, the rate determinator and every `ComposedDecisionVariableMutator`. While the minimal cost
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability
