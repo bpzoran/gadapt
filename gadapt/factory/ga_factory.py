@@ -57,6 +57,9 @@ from gadapt.operations.mutation.candidate_solution_mutation.random_decision_vari
 from gadapt.operations.mutation.candidate_solution_mutation.strict_decision_variable_mutation_rate_determinator import (
     StrictDecisionVariableMutationRateDeterminator,
 )
+from gadapt.operations.mutation.candidate_solution_mutation.adaptive_step_decision_variable_mutation_selector import (
+    AdaptiveStepDecisionVariableMutationSelector,
+)
 from gadapt.operations.mutation.decision_variable_mutation.adaptive_step_decision_variable_mutator import (
     AdaptiveStepDecisionVariableMutator,
 )
@@ -457,6 +460,20 @@ class GAFactory(BaseGAFactory):
                     ),
                 )
             )
+        if definitions.ADAPTIVE_STEP in mutator_strings:
+            adaptive_step_mutator = self._find_adaptive_step_mutator(self.get_decision_variable_mutator())
+            if adaptive_step_mutator is None:
+                raise ValueError(
+                    'candidate_solution_mutation_selection "adaptive_step" needs "adaptive_step" in decision_variable_mutation!'
+                )
+            decision_variable_mutation_selectors.append(
+                AdaptiveStepDecisionVariableMutationSelector(
+                    rate_determinator,
+                    self.get_decision_variable_mutator(),
+                    adaptive_step_mutator,
+                    self._get_sampling_method(definitions.ROULETTE_WHEEL),
+                )
+            )
         if len(decision_variable_mutation_selectors) == 1:
             decision_variable_mutation_selector = decision_variable_mutation_selectors[0]
         else:
@@ -465,6 +482,19 @@ class GAFactory(BaseGAFactory):
             )
         decision_variable_mutation_selector.focus = self._get_mutation_focus()
         return decision_variable_mutation_selector
+
+    @staticmethod
+    def _find_adaptive_step_mutator(mutator: BaseDecisionVariableMutator):
+        """
+        The adaptive step mutator itself, or the one among the mutators of a composed mutator, or None
+        """
+        if isinstance(mutator, AdaptiveStepDecisionVariableMutator):
+            return mutator
+        for sub_mutator in getattr(mutator, "mutators", []):
+            found = GAFactory._find_adaptive_step_mutator(sub_mutator)
+            if found is not None:
+                return found
+        return None
 
     def get_composed_decision_variable_mutation_selector(
         self, rate_determinator, decision_variable_mutation_selectors

@@ -279,8 +279,9 @@ If more values are specified, separated by a comma, one of them is randomly chos
 Supported values:
 - *"variable_columnar_diversity"* - Considers the diversity of decision variables of the same type in the population. Lower diversity can mean that this decision variable approaches some local minimums, and therefore such decision variables increase the chance for mutation. Based on the calculated variable-columnar-diversity, decision variables are selected by one of the selection methods, which is determined by the value of the *variable_columnar_diversity_mutation_decision_variable_sampling* parameter.
 - *"random"* - Decision variables are selected randomly.
+- *"adaptive_step"* - Prefers the decision variables whose *"adaptive_step"* changes have the widest learned standard deviation, i.e. those whose changes keep succeeding (by rank, with roulette wheel sampling). It requires *"adaptive_step"* in *decision_variable_mutation*. Combine it with *"random"*, so that decision variables with a narrow standard deviation are still mutated sometimes.
 
-If both values are specified, the number of mutated decision variables is randomly split between them.
+If more values are specified, the number of mutated decision variables is randomly split between them.
 
 **decision_variable_mutation**=*"variable_columnar_diversity,random"* - The type of assigning mutated values to decision variables
 Supported values:

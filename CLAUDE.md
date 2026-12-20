@@ -78,6 +78,17 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   (p = 0.008, 0.05 the stronger), Styblinski-Tang 20/50 better (0.05: gap 0 at 20 variables, 0.51 -> 4e-7 at 50), shifted Rastrigin 20 variables better
   in 7/8 seeds (finer convergence in the global basin; p = 0.15), 50 variables slightly worse and not significant (median gap 6.2 -> 8.1 / 8.6).
   With it off, seeded runs are bit-identical to before (checked against `git archive HEAD`).
+  `candidate_solution_mutation_selection` token `adaptive_step` (`AdaptiveStepDecisionVariableMutationSelector`) prefers decision variables with the
+  widest learned step width (key `-step_width`, since the rank-based roulette wheel favours low keys; shuffled first, all widths start equal). The
+  factory finds the cached adaptive step mutator (also inside a composed mutator, `_find_adaptive_step_mutator`); the validator requires the token
+  in `decision_variable_mutation`. Paired benchmark (min success rate 0.05, 40,000 evaluations, 8 seeds, 20/50 variables; "adaptive_step,random" and
+  "adaptive_step" vs the default "variable_columnar_diversity,random"): only Styblinski-Tang 50 variables significantly better (8/8, p = 0.008,
+  gap 4e-7 -> 8e-9); Rosenbrock 20 "adaptive_step" 6/8 (p = 0.055); Rastrigin, Schwefel 1.2, Rosenbrock 50 no significant difference. The widths do
+  differ at the end of a run (log10 spread 0.2 on Styblinski-Tang up to 1.8 on Rosenbrock), so the selector is not inert, the effect is small.
+  Evaluations to reach a gap (same runs, a miss counted as the budget): Styblinski-Tang 50 about 20% fewer to 1e-2 / 1e-4 (p <= 0.016) and 1e-8
+  reached in 5-7/8 runs instead of 0/8; shifted Rastrigin 20 "adaptive_step,random" about 28% fewer to 1e-2 / 1e-4 (p = 0.039, 8/8 runs instead
+  of 7/8 reach them); Styblinski-Tang 20 no difference (medians within 1%). Schwefel 1.2, Rosenbrock and Rastrigin 50 reach no target within
+  40,000 evaluations, so their speed is not measured.
 - `mutation_focus_generations` (default `None` = off) is an opt-in `MutationFocus` (`operations/mutation/mutation_focus.py`) created by the factory and set as
   `.focus` on the decision-variable mutation selector, the rate determinator and every `ComposedDecisionVariableMutator`. While the minimal cost
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability

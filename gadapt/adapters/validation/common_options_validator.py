@@ -271,6 +271,13 @@ class CommonOptionsValidator(BaseOptionsValidator):
             self._add_message("Max Attempt No must be type an int between 1 and 65536!")
             rslt &= False
         rslt &= self._check_rate_and_selection_options()
+        if definitions.ADAPTIVE_STEP in self._split_tokens(self.options.candidate_solution_mutation_selection) and (
+            definitions.ADAPTIVE_STEP not in self._split_tokens(self.options.decision_variable_mutation)
+        ):
+            self._add_message(
+                'Candidate Solution Mutation Selection "adaptive_step" needs "adaptive_step" in Decision Variable Mutation!'
+            )
+            rslt &= False
         if definitions.VARIABLE_COLUMNAR_DIVERSITY in self.options.candidate_solution_mutation_selection:
             if self.options.variable_columnar_diversity_mutation_decision_variable_sampling is None:
                 self._add_message(
@@ -515,6 +522,12 @@ class CommonOptionsValidator(BaseOptionsValidator):
         ):
             self._check_tokens(name, getattr(ga, name), allowed)
         return True
+
+    @staticmethod
+    def _split_tokens(value) -> list:
+        if not isinstance(value, str):
+            return []
+        return [token.strip() for token in value.split(definitions.PARAM_SEPARATOR)]
 
     def _check_tokens(self, name: str, value, allowed) -> None:
         if not isinstance(value, str):

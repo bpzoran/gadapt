@@ -269,7 +269,8 @@ class GA:
             "strict" (default "variable_columnar_diversity,random").
 
             candidate_solution_mutation_selection: How the decision variables to be mutated are
-            selected: "variable_columnar_diversity" and/or "random" (default both).
+            selected: "variable_columnar_diversity", "random" and/or "adaptive_step" (default
+            "variable_columnar_diversity,random").
 
             crossover: The crossover algorithm: "blending" (default), "blx" or "uniform".
 
@@ -872,7 +873,7 @@ class GA:
     @property
     def candidate_solution_mutation_selection(self) -> str:
         """
-        How the decision variables to be mutated are selected. Both values can be given, separated by a comma.
+        How the decision variables to be mutated are selected. Several values can be given, separated by a comma.
 
         Supported values:
 
@@ -881,6 +882,10 @@ class GA:
         sampling method is determined by variable_columnar_diversity_mutation_decision_variable_sampling.
 
         **"random"** - Decision variables are selected randomly.
+
+        **"adaptive_step"** - Decision variables with the widest step width learned by the "adaptive_step" decision
+        variable mutation (those whose steps keep succeeding) have a higher probability of mutation. It requires
+        "adaptive_step" in decision_variable_mutation; combine it with "random".
 
         The default is "variable_columnar_diversity,random".
         """
