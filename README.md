@@ -16,6 +16,7 @@ A comprehensive and customizable genetic algorithm library.
   - [Adding Variables](#adding-variables)
   - [GA Execution and Optimisation Results](#ga-execution-and-optimisation-results)
   - [Limiting the Number of Evaluations](#limiting-the-number-of-evaluations)
+  - [Settings for Continuous Problems](#settings-for-continuous-problems)
 - [GA Customisation](#ga-customisation)
 
 ## Introduction
@@ -527,6 +528,31 @@ print(results.number_of_evaluations)  # 20000
 print(results.number_of_evaluations_per_generation[-1])  # 20000
 ```
 *timeout* defaults to 600 seconds and it also stops budget-based runs, so long runs need a larger *timeout* (it is 36000 seconds in the example above). The budget can also be combined with another criterion, e.g. *exit_check="min_cost"* together with *max_evaluations*: the optimisation exits at whichever comes first, and the number of evaluations never exceeds the budget. *max_evaluations* must not be lower than *population_size*, otherwise a *ValueError* is raised.
+
+### Settings for Continuous Problems
+For problems with continuous decision variables only (no step), especially with 10 or more of them, these settings often reach a lower cost with the same number of evaluations: keep 30% of the population instead of 50%, and mutate exactly one decision variable in each mutated candidate solution.
+```python
+from gadapt.ga import GA
+
+def f(args):
+    return sum(x * x for x in args)
+
+ga = GA(
+    cost_function=f,
+    keep_elitism_percentage=30,
+    candidate_solution_mutation_rate="strict",
+    number_of_mutation_decision_variables=1,
+    exit_check="evaluations",
+    max_evaluations=10000,
+)
+for _ in range(10):
+    ga.add(-5.0, 5.0)
+results = ga.execute()
+print(results.min_cost)
+```
+Measured on shifted benchmark functions (Sphere, Rastrigin, Ackley, Rosenbrock, rotated ellipsoid, Schwefel 1.2) with 5 to 50 variables and a budget of 10,000 to 100,000 evaluations, they were better than the defaults on most problems with 10 or more variables; with 5 variables there was little difference. They were worse on rotated Rastrigin with 20 and 50 variables, and on Schwefel 1.2 with 50 variables at the lower budget.
+
+They are not the defaults because they hurt discrete decision variables (with a step) under the default exit rule: the population converges faster, so the optimisation exits earlier, before the search over the value grid is finished. With a fixed budget (*exit_check="evaluations"*), discrete problems were about the same as with the defaults.
 
 ## GA Customisation
 GAdapt follows clean architecture and SOLID principles, allowing easy customization. Create new implementations of abstract classes and pass them to the genetic algorithm through a factory object.
