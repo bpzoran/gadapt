@@ -462,6 +462,10 @@ class CommonOptionsValidator(BaseOptionsValidator):
         ):
             self._add_message("Adaptive Step Min Success Rate must be a number greater than 0 and at most 0.2!")
             rslt &= False
+        lookback = self.options.adaptive_step_diversity_lookback
+        if lookback is not None and (isinstance(lookback, bool) or not isinstance(lookback, int) or lookback < 1):
+            self._add_message("Adaptive Step Diversity Lookback must be an integer equal to or greater than 1!")
+            rslt &= False
         blx_alpha = self.options.crossover_blx_alpha
         if isinstance(blx_alpha, bool) or not isinstance(blx_alpha, (int, float)) or not blx_alpha >= 0.0:
             self._add_message("Crossover BLX Alpha must be a number equal to or greater than 0!")

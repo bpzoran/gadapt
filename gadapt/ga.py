@@ -164,6 +164,7 @@ class GA:
         parent_pool: str = definitions.SURVIVORS,
         adaptive_step_random_probability: float = 0.25,
         adaptive_step_min_success_rate: Optional[float] = None,
+        adaptive_step_diversity_lookback: Optional[int] = None,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -290,6 +291,11 @@ class GA:
             the "adaptive_step" mutation when the costs of the population have converged; it rises
             linearly with the relative cost diversity to 0.2 (the fixed target when off). A number
             greater than 0 and at most 0.2.
+
+            adaptive_step_diversity_lookback: Opt-in (default None = off). With
+            adaptive_step_min_success_rate set, the cost diversity that sets the target is relative
+            to the one this many generations ago instead of the first population. An integer of 1
+            or more.
 
             decision_variable_mutation: The type of assigning values to decision variables in the mutation
 
@@ -427,6 +433,7 @@ class GA:
         self.parent_pool = parent_pool
         self.adaptive_step_random_probability = adaptive_step_random_probability
         self.adaptive_step_min_success_rate = adaptive_step_min_success_rate
+        self.adaptive_step_diversity_lookback = adaptive_step_diversity_lookback
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -1105,6 +1112,24 @@ class GA:
             self._adaptive_step_min_success_rate = value
         else:
             self._adaptive_step_min_success_rate = ga_utils.try_get_float(value)
+
+    @property
+    def adaptive_step_diversity_lookback(self) -> Optional[int]:
+        """
+        Opt-in (default None = off). It applies only with adaptive_step_min_success_rate set and "adaptive_step" in
+        decision_variable_mutation. The target success rate then follows the cost diversity relative to the one this
+        many generations ago, instead of the one of the first population, which the costs usually leave far behind
+        early in a run. 1.0 (the target 0.2) while the diversity is not lower than then, falling to
+        adaptive_step_min_success_rate as it collapses. An integer of 1 or more.
+        """
+        return self._adaptive_step_diversity_lookback
+
+    @adaptive_step_diversity_lookback.setter
+    def adaptive_step_diversity_lookback(self, value: Optional[int]):
+        if value is None or isinstance(value, bool):
+            self._adaptive_step_diversity_lookback = value
+        else:
+            self._adaptive_step_diversity_lookback = ga_utils.try_get_int(value)
 
     @property
     def parent_pool(self) -> str:

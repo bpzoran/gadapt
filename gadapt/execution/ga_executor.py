@@ -46,6 +46,7 @@ class GAExecutor:
         self.population = Population(self.ga_options)
         self.ga_options.cost_diversity_coefficient_function = lambda: self.population.get_relative_cost_diversity_coefficient()
         self.ga_options.stagnation_generations_function = lambda: self.population.generations_without_improvement
+        self.ga_options.recent_cost_diversity_coefficient_function = lambda: self.population.get_recent_relative_cost_diversity_coefficient()
         if self.population is None:
             raise Exception("population object is None!")
         self.decision_variable_mutator.start_run()

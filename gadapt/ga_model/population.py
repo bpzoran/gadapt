@@ -41,6 +41,8 @@ class Population:
         self.start_time = datetime.now()
         self.absolute_cost_diversity = float("NaN")
         self.relative_cost_diversity_coefficient = float("NaN")
+        # set only with adaptive_step_diversity_lookback (CostDiversityPopulationUpdater)
+        self.recent_relative_cost_diversity_coefficient = float("NaN")
         self.stddev_cost_diversity_coefficient = float("NaN")
         self.absolute_cost_diversity_in_first_population = float("NaN")
         self.relative_cost_diversity_in_first_population = float("NaN")
@@ -78,6 +80,9 @@ class Population:
 
     def get_relative_cost_diversity_coefficient(self) -> float:
         return self.relative_cost_diversity_coefficient
+
+    def get_recent_relative_cost_diversity_coefficient(self) -> float:
+        return self.recent_relative_cost_diversity_coefficient
 
     def append(self, c: CandidateSolution):
         self.candidate_solutions.append(c)

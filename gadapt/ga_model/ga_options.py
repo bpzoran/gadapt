@@ -28,6 +28,7 @@ class GAOptions:
         self._parent_pool = ga.parent_pool
         self._adaptive_step_random_probability = ga.adaptive_step_random_probability
         self._adaptive_step_min_success_rate = ga.adaptive_step_min_success_rate
+        self._adaptive_step_diversity_lookback = ga.adaptive_step_diversity_lookback
         self._set_number_of_mutation_candidate_solutions(ga)
         self._max_attempt_no = ga.max_attempt_no
         self._requested_cost = ga.requested_cost
@@ -45,6 +46,7 @@ class GAOptions:
         self._mutation_focus_exploration_probability = ga.mutation_focus_exploration_probability
         self._saturation_to_reset = ga.saturation_to_reset
         self._stagnation_generations_function = None
+        self._recent_cost_diversity_coefficient_function = None
         self._logging = ga.logging
         self._decision_variables = ga._decision_variables
         self._set_number_of_mutation_decision_variables(ga)
@@ -171,6 +173,17 @@ class GAOptions:
         return self.stagnation_generations_function
 
     @property
+    def recent_cost_diversity_coefficient_function(self):
+        return self._recent_cost_diversity_coefficient_function
+
+    @recent_cost_diversity_coefficient_function.setter
+    def recent_cost_diversity_coefficient_function(self, value):
+        self._recent_cost_diversity_coefficient_function = value
+
+    def get_recent_cost_diversity_coefficient_function(self):
+        return self.recent_cost_diversity_coefficient_function
+
+    @property
     def normal_distribution_mutation_max_std_dev(self) -> float:
         return self._normal_distribution_mutation_max_std_dev
 
@@ -240,6 +253,14 @@ class GAOptions:
     @adaptive_step_min_success_rate.setter
     def adaptive_step_min_success_rate(self, value: Optional[float]):
         self._adaptive_step_min_success_rate = value
+
+    @property
+    def adaptive_step_diversity_lookback(self) -> Optional[int]:
+        return self._adaptive_step_diversity_lookback
+
+    @adaptive_step_diversity_lookback.setter
+    def adaptive_step_diversity_lookback(self, value: Optional[int]):
+        self._adaptive_step_diversity_lookback = value
 
     @property
     def parent_pool(self) -> str:

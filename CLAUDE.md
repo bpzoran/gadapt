@@ -78,6 +78,31 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   (p = 0.008, 0.05 the stronger), Styblinski-Tang 20/50 better (0.05: gap 0 at 20 variables, 0.51 -> 4e-7 at 50), shifted Rastrigin 20 variables better
   in 7/8 seeds (finer convergence in the global basin; p = 0.15), 50 variables slightly worse and not significant (median gap 6.2 -> 8.1 / 8.6).
   With it off, seeded runs are bit-identical to before (checked against `git archive HEAD`).
+  It trades convergence speed for exploration and helps only under two conditions: the configuration otherwise stagnates (a local minimum, or widths
+  that shrank too early), and every variable gets enough width updates. In practice it is a constant lower target: the coefficient falls to ~0 within the first ~10% of
+  a 40,000-evaluation run (pop 6 and 32 alike), so the target sits at the minimum from ~4,000 evaluations on. At 0.05 a failure shrinks the
+  width by exp(-0.0105) instead of exp(-0.05), so the width needs ~4.75x more updates to shrink as far. Measured (separable 20-variable functions
+  sphere, rastrigin, styblinski_tang, high_conditioned_elliptic, levy, shifted, 40,000 evaluations, 8 seeds, the hyperparameter-optimization
+  project's area score = log10 gap with time-to-1e-8 as tie-break):
+  - Tuned HPO configuration (pop 6, adaptive_step one of three mutators, ~1 variable mutated, ~785 updates per variable): with the target off it
+    already solves all five; at 0.05 it is worse 8/8 on all five (mean -8.71 -> -5.11). The widths stop at ~5e-4 instead of 1e-12, and the
+    elliptic is not solved. At 0.15 it is still worse 8/8, but only slightly (-8.60).
+  - adaptive_step alone with defaults (~2,600 updates per variable): better (-7.27 -> -8.27), mainly Rastrigin (-2.2 -> -7.2, 7/8; median final gap
+    5e-3 -> 2e-12), where the default stagnates inside the global basin; sphere and levy slightly slower but with a lower final gap.
+  The non-separable group of the HPO got worse too (search score -5.02 -> -4.23; paired, same setup: -4.91 -> -4.53, Rosenbrock, Ackley and
+  Griewank worse, Expanded Schaffer F6 better 8/8). A target that falls on stagnation (`generations_without_improvement`) instead of cost diversity is untested.
+  `adaptive_step_diversity_lookback` (default `None` = off, int >= 1, only with the min success rate) replaces the first-population reference by
+  the diversity k generations ago: `CostDiversityPopulationUpdater(lookback)` keeps the last k + 1 log-space diversities (`_log_cost_diversity`, the
+  same measure; a second update in one generation, after a saturation reset, replaces the value) and sets
+  `Population.recent_relative_cost_diversity_coefficient`, clipped to [0, 1]. The factory then hands the mutator
+  `get_recent_cost_diversity_coefficient_function` instead of the usual one, so the mutator is unchanged. The target is 0.2 most of the run and dips
+  only while the diversity collapses (10-40% of generations). Kept as a separate option so the 0.6.7 behaviour of the min success rate stays
+  reproducible. With it off, seeded runs are bit-identical (checked against `git archive HEAD`, modes off / on / sel).
+  Paired benchmark (same setup as above, target 0.05, mean log10 area; off / first population / lookback 5 / lookback 50): HPO separable
+  -8.71 / -5.11 / -8.65 / -8.63 (still worse than off, 0-1/8 better per function, but by < 0.1 orders); adaptive_step alone -7.27 / -8.27 /
+  -8.55 / -8.62 (Rastrigin 8/8 better, no speed loss on sphere at 5: 3/8, p = 0.46; final gaps much lower where the default stalls);
+  HPO non-separable -4.91 / -4.53 / -4.72 / -4.78 (mixed, mostly not significant: Ackley better at 50, 7/8, p = 0.016; Griewank's mean depends on
+  whether 1-2 runs reach 1e-8).
   `candidate_solution_mutation_selection` token `adaptive_step` (`AdaptiveStepDecisionVariableMutationSelector`) prefers decision variables with the
   widest learned step width (key `-step_width`, since the rank-based roulette wheel favours low keys; shuffled first, all widths start equal). The
   factory finds the cached adaptive step mutator (also inside a composed mutator, `_find_adaptive_step_mutator`); the validator requires the token
@@ -119,6 +144,19 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
 - Pure-Python per-decision-variable overhead dominates for cheap cost functions (~1 ms/generation at pop 32 x 10 decision variables,
   scaling linearly with population size and decision-variable count). For real cost functions, the number of evaluations
   per generation is what matters.
+
+## Ideas not yet tested (diversity and adaptive_step)
+- Both diversity coefficients are relative to the first population, so they fall to ~0 early and a rule driven by them acts as a constant
+  (`adaptive_step_diversity_lookback` fixes this for the adaptive step target; the other rules still use the first population).
+  The cost measure is `log(cost - min + 1)`, which is the absolute spread once the costs are within 1 of each other: it is not scale-free.
+- Spread-scaled adaptive step: step_i = m_i x spread_i (a variable's spread in the population, in its own units), the success rule
+  learning only the multiplier m_i (~0.3-3). The population supplies the scale, so the step follows convergence with few updates per variable
+  (the 0.6.7 diagnosis: ~785 updates were too few). It needs a fallback to the absolute width when the spread is 0 (converged columns are often
+  identical).
+- Variable selection by -log(learned width / spread): a width far above the spread means mutation still succeeds at scales the
+  population no longer covers (it converged too early on that variable); far below means crossover is still working there.
+- Both are weak with the tiny populations the HPO prefers for separable / non-separable functions (5-7, 2-3 survivors); benchmark a small
+  and a large population.
 
 ## Conventions
 - Version lives only in `setup.py`; this project bumps the patch number per release (0.4.x).

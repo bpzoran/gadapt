@@ -237,7 +237,7 @@ class GAFactory(BaseGAFactory):
         elif definitions.NORMAL_DISTRIBUTION in mutator_strings:
             decision_variable_mutators.append(NormalDistributionDecisionVariableMutator())
         if definitions.ADAPTIVE_STEP in mutator_strings:
-            decision_variable_mutators.append(AdaptiveStepDecisionVariableMutator(self._options.adaptive_step_random_probability, self._options.normal_distribution_mutation_max_std_dev, self._options.adaptive_step_min_success_rate, self._options.get_cost_diversity_coefficient_function))
+            decision_variable_mutators.append(AdaptiveStepDecisionVariableMutator(self._options.adaptive_step_random_probability, self._options.normal_distribution_mutation_max_std_dev, self._options.adaptive_step_min_success_rate, self._options.get_cost_diversity_coefficient_function if self._options.adaptive_step_diversity_lookback is None else self._options.get_recent_cost_diversity_coefficient_function))
         if len(decision_variable_mutators) == 0:
             decision_variable_mutators.append(NormalDistributionDecisionVariableMutator())
             decision_variable_mutators.append(RandomDecisionVariableMutator())
@@ -611,6 +611,12 @@ class GAFactory(BaseGAFactory):
         # probability method (without the updater it stays NaN, and so does the probability) and by
         # the decision variable mutator (it would fall back to a fixed standard deviation), and by
         # "adaptive_step" with adaptive_step_min_success_rate (it would keep the fixed target).
+        # With adaptive_step_diversity_lookback the updater also computes the recent coefficient.
+        adaptive_target = (
+            self._ga.adaptive_step_min_success_rate is not None
+            and definitions.ADAPTIVE_STEP in self._split_option(self._ga.decision_variable_mutation)
+        )
+        lookback = self._ga.adaptive_step_diversity_lookback if adaptive_target else None
         if any(
             definitions.COST_DIVERSITY in self._split_option(value)
             for value in (
@@ -618,9 +624,6 @@ class GAFactory(BaseGAFactory):
                 self._ga.crossover_probability_method,
                 self._ga.decision_variable_mutation,
             )
-        ) or (
-            self._ga.adaptive_step_min_success_rate is not None
-            and definitions.ADAPTIVE_STEP in self._split_option(self._ga.decision_variable_mutation)
-        ):
-            return CostDiversityPopulationUpdater()
+        ) or adaptive_target:
+            return CostDiversityPopulationUpdater(lookback)
         return BasePopulationUpdater()
