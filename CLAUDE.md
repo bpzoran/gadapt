@@ -118,17 +118,31 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   number of mutated decision variables that last made a candidate solution better than its better parent. The state is on the candidate solution
   (`successful_mutation_rate`, a `SuccessfulMutationRate` object shared by a parent and its offspring, inherited from the better parent in the
   crossover), not in the determinator, because the factory creates several determinators. `GAExecutor.find_costs` calls `learn(offspring)` on the
-  decision-variable mutation selector, which forwards it to its determinator (no-op in the base class). After `MAX_FAILURES` (5) failures in a row of that
-  number it draws from 1 to 2 x the number; without a success it draws like `random`. It is independent of the adaptive step mutator.
-  Without the token seeded runs are bit-identical (checked against `git archive HEAD`).
+  decision-variable mutation selector, which forwards it to its determinator (no-op in the base class). After `MAX_FAILURES` (5) mutated offspring in
+  a row without success it draws from 1 to 2 x the number; without a success yet, from 1 to the maximum. Both draws are proportional to 1/k^2.
+  The number that is learned is `CandidateSolution.all_mutated_variable_ids`, over all mutations of the candidate solution (it is mutated again to avoid
+  a duplicate, and `mutated_variables_id_list` holds only the last mutation). It is independent of the adaptive step mutator.
+  Without the token seeded runs are bit-identical (checked against `git archive`).
   Rejected variants (screened on 4 seeds): never forgetting is a lottery (one number takes over the whole population; high conditioned elliptic -8.5 -> -3.8);
-  drawing from the full range after the failures is barely better than `random`; never forgetting with a strict fallback, combined with `random`, is no better than `random`. The final rule combined with `random` is untested.
-  A strict fallback without `random` can only ever learn the maximum.
-  Paired benchmark (20 variables, shifted, 40,000 evaluations, 8 new seeds, adaptive_step as the only mutator, mean log10 area, separable / non-separable):
-  default rate -7.35 / -1.83, `random` -7.45 / -2.05, `adaptive_step` -7.83 / -2.78 (at p < 0.05 better than the default on 5 of 10 functions, worse on none),
-  exactly 1 variable (`strict`) -8.64 / -2.85. Exactly 1 wins only through Rastrigin (-8.39 against -3.92, 8/8); `adaptive_step` is slightly better on sphere,
-  Styblinski-Tang, elliptic, Levy and Ackley (8/8 each). With the default mutators: separable -5.20 -> -5.79, non-separable -1.32 -> -1.27 (no significant loss).
-  The upper bound still matters (it limits the numbers before the first success): with 100 % instead of 20 % it ends at -5.92 / -1.77.
+  drawing from the full range after the failures is barely better than `random`; never forgetting with a strict fallback, combined with `random`, is no
+  better than `random` (a strict fallback alone can only ever learn the maximum); draws proportional to 1/k are weaker than 1/k^2 on Rastrigin.
+  The final rule combined with `random` is untested.
+  Paired benchmark (20 variables, shifted, 40,000 evaluations, 8 new seeds, adaptive_step as the only mutator, mean log10 area, separable / non-separable;
+  "uniform" = the first committed version, with uniform draws):
+
+  | Rate | maximum 20 % | maximum 100 % |
+  |---|---|---|
+  | `adaptive_step`, 1/k^2 draws | -8.08 / -2.33 | -8.43 / -2.66 |
+  | `adaptive_step`, uniform draws | -8.12 / -2.36 | -6.15 / -1.86 |
+  | the 1/k^2 draw without memory | -8.36 / -2.92 | -7.46 / -2.35 |
+  | exactly 1 (`strict`) | -8.45 / -2.24 | |
+  | default rate | -7.35 / -2.21 | |
+
+  So the 1/k^2 draw makes the maximum unimportant (at 100 % Rastrigin -1.42 -> -7.18 and Schwefel 1.2 3.49 -> 1.62, p < 0.05), but at 20 % it is no better
+  overall than uniform draws (Schwefel 1.2 better, five easy functions slower by < 0.1). The memory helps only with a high maximum (at 100 % better than no memory
+  on Rastrigin and Schwefel 1.2; at 20 % slightly worse on five functions). Rastrigin varies a lot between seeds: a 4-seed screen showed -4.1 -> -8.3 at 20 %,
+  which 8 new seeds did not confirm. Discrete variables (100 steps): all rates within ~0.05. 50 variables: much better than the default on Ackley and
+  Schwefel 1.2, about the same as exactly 1. With the default mutators only the uniform version was measured (separable -5.20 -> -5.79).
 - `mutation_focus_generations` (default `None` = off) is an opt-in `MutationFocus` (`operations/mutation/mutation_focus.py`) created by the factory and set as
   `.focus` on the decision-variable mutation selector, the rate determinator and every `ComposedDecisionVariableMutator`. While the minimal cost
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability

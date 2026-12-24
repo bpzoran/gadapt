@@ -865,7 +865,8 @@ class GA:
 
         **"adaptive_step"** - The number that made an earlier mutated candidate solution better than its
         parents, repeated by its offspring. After 5 failures in a row, random numbers from 1 to twice that
-        number are tried. Without a success yet, it is the same as "random".
+        number are tried. Without a success yet, the number is random, with the same upper bound as for
+        "random". The random numbers favour small ones (the chance of a number k is proportional to 1 / k^2).
 
         The default is "variable_columnar_diversity,random".
         """

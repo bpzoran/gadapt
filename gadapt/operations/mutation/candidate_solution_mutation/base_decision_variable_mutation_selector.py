@@ -77,6 +77,7 @@ class BaseDecisionVariableMutationSelector(ABC):
 
     def _decision_variable_mutated(self, g):
         self.candidate_solution.mutated_variables_id_list.append(g.decision_variable.variable_id)
+        self.candidate_solution.all_mutated_variable_ids.add(g.decision_variable.variable_id)
 
     def _candidate_solution_mutated(self):
         self.candidate_solution.is_mutated = True

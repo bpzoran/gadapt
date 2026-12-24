@@ -33,6 +33,7 @@ class CandidateSolution(RankingModel):
         self._population_generation = population_generation
         self._candidate_solution_id = None
         self._mutated_variables_id_list: List[int] = []
+        self.all_mutated_variable_ids = set()  # over all mutations, if it was mutated again to avoid a duplicate
         self._first_mutant_generation = 0
         self._first_immigrant_generation = 0
         self._last_mutant_generation = 0

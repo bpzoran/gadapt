@@ -8,8 +8,8 @@ from gadapt.operations.mutation.candidate_solution_mutation.strict_decision_vari
 
 class SuccessfulMutationRate:
     """
-    The number of mutated decision variables that made an offspring better than its parents, and how often in a row
-    the same number has failed since. It is shared by the candidate solution and its offspring.
+    The number of mutated decision variables that made an offspring better than its parents, and how many mutated
+    offspring in a row have failed since. It is shared by the candidate solution and its offspring.
     """
 
     def __init__(self, number_of_mutation_decision_variables: int) -> None:
@@ -23,10 +23,13 @@ class AdaptiveStepDecisionVariableMutationRateDeterminator(StrictDecisionVariabl
     than the better of its parents, the number of its mutated decision variables is remembered in that candidate
     solution. Its offspring inherit it and mutate exactly that many decision variables.
 
-    After MAX_FAILURES offspring in a row that used the remembered number without success, numbers around it are tried,
-    random between 1 and twice the remembered number, until an offspring succeeds and its number is remembered instead.
-    Without a remembered number, the number is random between 1 and the maximum. The maximum itself, as in the strict
-    determinator, would be the only number that is ever tried, and so the only one that can be learned.
+    After MAX_FAILURES mutated offspring in a row without success, random numbers between 1 and twice the remembered
+    number are tried, until an offspring succeeds and its number is remembered instead. Without a remembered number, the
+    number is random between 1 and the maximum. The maximum itself, as in the strict determinator, would be the only
+    number that is ever tried, and so the only one that can be learned.
+
+    The random numbers favour small ones: the probability of a number k is proportional to 1 / k^2. Mutations of few
+    decision variables succeed most often, and larger numbers are still tried.
     """
 
     MAX_FAILURES = 5
@@ -43,7 +46,8 @@ class AdaptiveStepDecisionVariableMutationRateDeterminator(StrictDecisionVariabl
 
     @staticmethod
     def _random_number(max_number: int) -> int:
-        return random.randint(1, max(1, max_number))
+        numbers = range(1, max(1, max_number) + 1)
+        return random.choices(numbers, weights=[1.0 / (k * k) for k in numbers])[0]
 
     def learn(self, candidate_solution):
         if not candidate_solution.is_mutated:
@@ -51,10 +55,9 @@ class AdaptiveStepDecisionVariableMutationRateDeterminator(StrictDecisionVariabl
         parent_cost = candidate_solution.parent_cost_value
         if math.isnan(parent_cost) or math.isnan(candidate_solution.cost_value):
             return
-        number_of_mutated = len(candidate_solution.mutated_variables_id_list)
         if candidate_solution.cost_value < parent_cost:
-            candidate_solution.successful_mutation_rate = SuccessfulMutationRate(number_of_mutated)
-            return
-        inherited_rate = candidate_solution.successful_mutation_rate
-        if inherited_rate is not None and inherited_rate.number_of_mutation_decision_variables == number_of_mutated:
-            inherited_rate.failures += 1
+            candidate_solution.successful_mutation_rate = SuccessfulMutationRate(
+                len(candidate_solution.all_mutated_variable_ids)
+            )
+        elif candidate_solution.successful_mutation_rate is not None:
+            candidate_solution.successful_mutation_rate.failures += 1
