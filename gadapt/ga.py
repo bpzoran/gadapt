@@ -266,8 +266,8 @@ class GA:
             candidate_solution_mutation_selection.
 
             candidate_solution_mutation_rate: How the number of mutated decision variables in a
-            candidate solution is determined: "random", "variable_columnar_diversity" and/or
-            "strict" (default "variable_columnar_diversity,random").
+            candidate solution is determined: "random", "variable_columnar_diversity", "strict"
+            and/or "adaptive_step" (default "variable_columnar_diversity,random").
 
             candidate_solution_mutation_selection: How the decision variables to be mutated are
             selected: "variable_columnar_diversity", "random" and/or "adaptive_step" (default
@@ -862,6 +862,10 @@ class GA:
 
         **"strict"** - Exactly number_of_mutation_decision_variables
         (or the value of percentage_of_mutation_decision_variables).
+
+        **"adaptive_step"** - The number that made an earlier mutated candidate solution better than its
+        parents, repeated by its offspring. After 5 failures in a row, random numbers from 1 to twice that
+        number are tried. Without a success yet, it is the same as "random".
 
         The default is "variable_columnar_diversity,random".
         """

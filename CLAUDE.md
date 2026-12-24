@@ -84,7 +84,7 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   width by exp(-0.0105) instead of exp(-0.05), so the width needs ~4.75x more updates to shrink as far. Measured (separable 20-variable functions
   sphere, rastrigin, styblinski_tang, high_conditioned_elliptic, levy, shifted, 40,000 evaluations, 8 seeds, the hyperparameter-optimization
   project's area score = log10 gap with time-to-1e-8 as tie-break):
-  - Tuned HPO configuration (pop 6, adaptive_step one of three mutators, ~1 variable mutated, ~785 updates per variable): with the target off it
+  - Tuned HPO configuration (pop 6, adaptive_step alone, ~1 variable mutated, ~785 updates per variable): with the target off it
     already solves all five; at 0.05 it is worse 8/8 on all five (mean -8.71 -> -5.11). The widths stop at ~5e-4 instead of 1e-12, and the
     elliptic is not solved. At 0.15 it is still worse 8/8, but only slightly (-8.60).
   - adaptive_step alone with defaults (~2,600 updates per variable): better (-7.27 -> -8.27), mainly Rastrigin (-2.2 -> -7.2, 7/8; median final gap
@@ -114,6 +114,21 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   reached in 5-7/8 runs instead of 0/8; shifted Rastrigin 20 "adaptive_step,random" about 28% fewer to 1e-2 / 1e-4 (p = 0.039, 8/8 runs instead
   of 7/8 reach them); Styblinski-Tang 20 no difference (medians within 1%). Schwefel 1.2, Rosenbrock and Rastrigin 50 reach no target within
   40,000 evaluations, so their speed is not measured.
+- `candidate_solution_mutation_rate` token `adaptive_step` (`AdaptiveStepDecisionVariableMutationRateDeterminator`, a strict determinator) repeats the
+  number of mutated decision variables that last made a candidate solution better than its better parent. The state is on the candidate solution
+  (`successful_mutation_rate`, a `SuccessfulMutationRate` object shared by a parent and its offspring, inherited from the better parent in the
+  crossover), not in the determinator, because the factory creates several determinators. `GAExecutor.find_costs` calls `learn(offspring)` on the
+  decision-variable mutation selector, which forwards it to its determinator (no-op in the base class). After `MAX_FAILURES` (5) failures in a row of that
+  number it draws from 1 to 2 x the number; without a success it draws like `random`. It is independent of the adaptive step mutator.
+  Without the token seeded runs are bit-identical (checked against `git archive HEAD`).
+  Rejected variants (screened on 4 seeds): never forgetting is a lottery (one number takes over the whole population; high conditioned elliptic -8.5 -> -3.8);
+  drawing from the full range after the failures is barely better than `random`; never forgetting with a strict fallback, combined with `random`, is no better than `random`. The final rule combined with `random` is untested.
+  A strict fallback without `random` can only ever learn the maximum.
+  Paired benchmark (20 variables, shifted, 40,000 evaluations, 8 new seeds, adaptive_step as the only mutator, mean log10 area, separable / non-separable):
+  default rate -7.35 / -1.83, `random` -7.45 / -2.05, `adaptive_step` -7.83 / -2.78 (at p < 0.05 better than the default on 5 of 10 functions, worse on none),
+  exactly 1 variable (`strict`) -8.64 / -2.85. Exactly 1 wins only through Rastrigin (-8.39 against -3.92, 8/8); `adaptive_step` is slightly better on sphere,
+  Styblinski-Tang, elliptic, Levy and Ackley (8/8 each). With the default mutators: separable -5.20 -> -5.79, non-separable -1.32 -> -1.27 (no significant loss).
+  The upper bound still matters (it limits the numbers before the first success): with 100 % instead of 20 % it ends at -5.92 / -1.77.
 - `mutation_focus_generations` (default `None` = off) is an opt-in `MutationFocus` (`operations/mutation/mutation_focus.py`) created by the factory and set as
   `.focus` on the decision-variable mutation selector, the rate determinator and every `ComposedDecisionVariableMutator`. While the minimal cost
   stagnates it scales the number of mutated decision variables and the weight of the random mutator by `0.5 ** (stagnation / N)`; with probability

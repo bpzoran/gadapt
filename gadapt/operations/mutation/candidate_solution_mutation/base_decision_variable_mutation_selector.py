@@ -54,6 +54,12 @@ class BaseDecisionVariableMutationSelector(ABC):
         self._mutate_candidate_solution()
         self._candidate_solution_mutated()
 
+    def learn(self, candidate_solution):
+        """
+        Called for every offspring after its cost is found. Only a rate determinator that learns uses it.
+        """
+        self._decision_variable_mutation_rate_determinator.learn(candidate_solution)
+
     @abstractmethod
     def _mutate_candidate_solution(self) -> int:
         pass

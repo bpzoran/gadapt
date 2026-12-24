@@ -105,6 +105,7 @@ class GAExecutor:
         self.cost_finder.find_costs(self.population)
         for candidate_solution in new_candidate_solutions:
             self.decision_variable_mutator.learn(candidate_solution)
+            self.candidate_solution_mutator.learn(candidate_solution)
         self.population.update_generations_without_improvement()
         self.decision_variable_updater.update_decision_variables(self.population)
         self.population_updater.update_population(self.population)

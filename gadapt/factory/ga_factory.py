@@ -57,6 +57,9 @@ from gadapt.operations.mutation.candidate_solution_mutation.random_decision_vari
 from gadapt.operations.mutation.candidate_solution_mutation.strict_decision_variable_mutation_rate_determinator import (
     StrictDecisionVariableMutationRateDeterminator,
 )
+from gadapt.operations.mutation.candidate_solution_mutation.adaptive_step_decision_variable_mutation_rate_determinator import (
+    AdaptiveStepDecisionVariableMutationRateDeterminator,
+)
 from gadapt.operations.mutation.candidate_solution_mutation.adaptive_step_decision_variable_mutation_selector import (
     AdaptiveStepDecisionVariableMutationSelector,
 )
@@ -402,6 +405,10 @@ class GAFactory(BaseGAFactory):
         if definitions.VARIABLE_COLUMNAR_DIVERSITY in mutator_strings:
             decision_variable_mutation_rate_determinators.append(
                 VariableColumnarDiversityDecisionVariableMutationRateDeterminator()
+            )
+        if definitions.ADAPTIVE_STEP in mutator_strings:
+            decision_variable_mutation_rate_determinators.append(
+                AdaptiveStepDecisionVariableMutationRateDeterminator()
             )
         if len(decision_variable_mutation_rate_determinators) == 0:
             decision_variable_mutation_rate_determinators.append(

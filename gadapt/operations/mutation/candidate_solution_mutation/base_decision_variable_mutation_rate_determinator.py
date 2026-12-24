@@ -24,6 +24,11 @@ class BaseDecisionVariableMutationRateDeterminator(ABC):
             number_of_mutation_decision_variables = self.focus.focus_count(number_of_mutation_decision_variables)
         return number_of_mutation_decision_variables
 
+    def learn(self, candidate_solution):
+        """
+        Called for every offspring after its cost is found. Only a determinator that learns uses it.
+        """
+
     @abstractmethod
     def _get_number_of_mutation_decision_variables(self) -> int:
         pass

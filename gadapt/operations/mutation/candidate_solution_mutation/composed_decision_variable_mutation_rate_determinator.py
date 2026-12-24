@@ -23,6 +23,10 @@ class ComposedDecisionVariableMutationRateDeterminator(BaseDecisionVariableMutat
         """
         self.determinators.append(determinator)
 
+    def learn(self, candidate_solution):
+        for determinator in self.determinators:
+            determinator.learn(candidate_solution)
+
     def _get_number_of_mutation_decision_variables(self):
         if self.candidate_solution is None:
             raise Exception("Candidate solution must not be null")
