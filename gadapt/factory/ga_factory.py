@@ -121,12 +121,14 @@ from gadapt.operations.sampling.tournament_sampling import TournamentSampling
 from gadapt.operations.decision_variable_update.variable_columnar_diversity_decision_variable_updater import (
     ColumnarDiversityDecisionVariableUpdater,
 )
+from gadapt.operations.crossover.arithmetic_crossover import ArithmeticCrossover
 from gadapt.operations.crossover.blending_crossover import BlendingCrossover
 from gadapt.operations.crossover.blx_crossover import BLXCrossover
 from gadapt.operations.crossover.uniform_crossover import UniformCrossover
 from gadapt.operations.exit_check.number_of_generations_exit_checker import (
     NumberOfGenerationsExitChecker,
 )
+from gadapt.operations.mutation.learned_coordinates import LearnedCoordinates
 from gadapt.operations.mutation.mutation_focus import MutationFocus
 from gadapt.operations.mutation.decision_variable_mutation.composed_decision_variable_mutator import (
     ComposedDecisionVariableMutator,
@@ -185,6 +187,14 @@ class GAFactory(BaseGAFactory):
             )
             self._mutation_focus_options = self._options
         return self._mutation_focus
+
+    def _get_learned_coordinates(self):
+        """
+        Learned Coordinates Instance, or None if learned_coordinates_probability is 0.
+        """
+        if self._options.learned_coordinates_probability <= 0.0:
+            return None
+        return LearnedCoordinates(self._options.learned_coordinates_probability)
 
     def _get_saturation_reset(self):
         """
@@ -488,6 +498,7 @@ class GAFactory(BaseGAFactory):
                 rate_determinator, decision_variable_mutation_selectors
             )
         decision_variable_mutation_selector.focus = self._get_mutation_focus()
+        decision_variable_mutation_selector.learned_coordinates = self.get_learned_coordinates()
         return decision_variable_mutation_selector
 
     @staticmethod
@@ -579,6 +590,8 @@ class GAFactory(BaseGAFactory):
             return BLXCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator, self._options.crossover_blx_alpha)
         if definitions.UNIFORM in crossover_strings:
             return UniformCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
+        if definitions.ARITHMETIC in crossover_strings:
+            return ArithmeticCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
         return BlendingCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
 
     def _get_decision_variable_updater(self):

@@ -37,6 +37,7 @@ class GAExecutor:
         self.candidate_solution_updater = self.factory.get_candidate_solution_updater()
         self.decision_variable_mutator = self.factory.get_decision_variable_mutator()
         self.saturation_reset = self.factory.get_saturation_reset()
+        self.learned_coordinates = self.factory.get_learned_coordinates()
         self.initial_population: Optional[Population] = None
 
     def execute(self) -> GAResults:
@@ -50,6 +51,8 @@ class GAExecutor:
         if self.population is None:
             raise Exception("population object is None!")
         self.decision_variable_mutator.start_run()
+        if self.learned_coordinates is not None:
+            self.learned_coordinates.start_run(self.ga_options.decision_variables)
         results = GAResults()
         results.initial_population = self.population.clone()
         try:
@@ -104,6 +107,10 @@ class GAExecutor:
         new_candidate_solutions = [c for c in self.population if math.isnan(c.cost_value)]
         self.cost_finder.find_costs(self.population)
         for candidate_solution in new_candidate_solutions:
+            if candidate_solution.learned_step is not None:
+                # created by the learned-coordinate operator, so the other operators have nothing to learn from it
+                self.learned_coordinates.learn(candidate_solution)
+                continue
             self.decision_variable_mutator.learn(candidate_solution)
             self.candidate_solution_mutator.learn(candidate_solution)
         self.population.update_generations_without_improvement()

@@ -165,6 +165,7 @@ class GA:
         adaptive_step_random_probability: float = 0.25,
         adaptive_step_min_success_rate: Optional[float] = None,
         adaptive_step_diversity_lookback: Optional[int] = None,
+        learned_coordinates_probability: float = 0.0,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -273,7 +274,7 @@ class GA:
             selected: "variable_columnar_diversity", "random" and/or "adaptive_step" (default
             "variable_columnar_diversity,random").
 
-            crossover: The crossover algorithm: "blending" (default), "blx" or "uniform".
+            crossover: The crossover algorithm: "blending" (default), "blx", "uniform" or "arithmetic".
 
             crossover_probability_method: How the crossover probability is determined: "fixed"
             (default), "cost_diversity" and/or "variable_columnar_diversity".
@@ -296,6 +297,16 @@ class GA:
             adaptive_step_min_success_rate set, the cost diversity that sets the target is relative
             to the one this many generations ago instead of the first population. An integer of 1
             or more.
+
+            learned_coordinates_probability: Opt-in (default 0 = off, at most 1). The probability
+            that a candidate solution chosen for mutation gets its values from the
+            learned-coordinate operator, instead of the usual crossover result and mutation of
+            decision variables. The operator learns the covariance of the successful steps and does
+            the crossover and the mutation along its principal axes, so it can change several
+            decision variables together. Meant for cost functions whose decision variables depend
+            on each other. Based on CMA-ES (Hansen & Ostermeier 2001) and the success-based update
+            of the (1+1)-CMA-ES, Adaptive Encoding (Hansen 2008) and eigenvector-based crossover
+            (Guo & Yang 2015). It needs at least 2 decision variables, all of them continuous.
 
             decision_variable_mutation: The type of assigning values to decision variables in the mutation
 
@@ -434,6 +445,7 @@ class GA:
         self.adaptive_step_random_probability = adaptive_step_random_probability
         self.adaptive_step_min_success_rate = adaptive_step_min_success_rate
         self.adaptive_step_diversity_lookback = adaptive_step_diversity_lookback
+        self.learned_coordinates_probability = learned_coordinates_probability
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -1137,6 +1149,22 @@ class GA:
             self._adaptive_step_diversity_lookback = ga_utils.try_get_int(value)
 
     @property
+    def learned_coordinates_probability(self) -> float:
+        """
+        Opt-in (default 0 = off, at most 1). The probability that a candidate solution chosen for mutation gets its values
+        from the learned-coordinate operator, instead of the usual crossover result and mutation of decision variables. The
+        operator learns the covariance of the successful steps (from the better parent to a better offspring) and does the
+        crossover and the mutation along its principal axes, so it can change several decision variables together. It is
+        meant for cost functions whose decision variables depend on each other (non-separable or rotated functions). It needs
+        at least 2 decision variables, all of them continuous. The sources of the idea are given in LearnedCoordinates.
+        """
+        return self._learned_coordinates_probability
+
+    @learned_coordinates_probability.setter
+    def learned_coordinates_probability(self, value: float):
+        self._learned_coordinates_probability = value if isinstance(value, bool) else ga_utils.try_get_float(value)
+
+    @property
     def parent_pool(self) -> str:
         """
         The candidate solutions that the parents are selected from (parent_selection chooses how).
@@ -1175,6 +1203,10 @@ class GA:
         so it does not shrink the diversity of the population in every generation.
 
         **"uniform"** - Decision variables from parents' candidate solutions are combined in a uniform way.
+
+        **"arithmetic"** - Whole arithmetic crossover. Like "blending", but one random number is drawn for a pair of
+        parents and used for all decision variables, so the offspring lie on the straight line between the parents. All
+        decision variables are combined, so the crossover probability is not used.
         """
         return self._crossover
 

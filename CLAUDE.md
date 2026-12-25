@@ -162,6 +162,38 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   worse; with a bare survivors' span (no margin) 10 variables stayed worse than off. A variable is skipped if the narrowed range would make it
   `is_discrete`. The parent-diversity state and `generations_without_improvement` are deliberately not touched. With it off, results must stay bit-identical.
   A parent can hold a value outside the narrowed bounds (`parent_pool="evaluated"` selects candidate solutions that were not kept), so while `saturation_to_reset` is set `BaseCrossover` clips the offspring values of continuous variables to the current bounds. Anything else that creates values must stay within them too: the columnar diversity updater takes `log(value - min_value + 1)` and the run fails below `min_value - 1`.
+- `learned_coordinates_probability` (default `0.0` = off, at most 1) is an opt-in `LearnedCoordinates` (`operations/mutation/learned_coordinates.py`): with this
+  probability a candidate solution chosen for mutation gets its values from a crossover + mutation along the principal axes of the learned covariance of
+  SUCCESSFUL steps (with an evolution path, as in CMA-ES), instead of the usual crossover result + decision-variable mutation. Sources are in the docstring; do not call the idea new.
+  One instance is shared by all decision-variable mutation selectors (the crossover has its own selector): `factory.get_learned_coordinates()` caches it and
+  `GAExecutor` calls `start_run(decision_variables)` before each run, which resets everything and captures the original bounds (vectors are relative to them; values are
+  clipped to the current ones). `BaseCrossover._mate_pair` stores `parent_values` (better, other parent) on the offspring. A candidate solution created by the operator has
+  `learned_step` set; `GAExecutor.find_costs` sends it only to `LearnedCoordinates.learn`, never to the adaptive step mutator or the rate determinator. If it is mutated
+  again (to avoid a duplicate), the operator is used again. Continuous variables only, at least 2 (`ValueError`). `MIN_STEP_SIZE` (1e-100) only prevents an underflow:
+  without it a run with a long flat stretch fails. With it off no object is created and no random number is drawn; seeded runs are bit-identical (checked against `git archive HEAD`).
+  With it on, seeded runs were bit-identical to the prototype (every evaluated point, 80 of 80 runs).
+  Do not learn the covariance from the population, and do not drop the evolution path: both were much weaker in the prototype.
+  Rotation check (ellipsoid, condition number 100, 10 variables, 40,000 evaluations, 6 seeds, probability 1, mean log10 gap unrotated / rotated): default operators
+  -25.4 / -25.5, rotated_functions_20d -22.7 / -19.8; off -7.5 / -2.3 and -23.5 / -2.7.
+  Paired benchmark (rotated_functions_20d, `shifted_rotated`, 20 variables, 40,000 evaluations, mean log10 gap, floor 1e-8; 8 seeds, Levy and Styblinski-Tang 16):
+
+  | Function | off | 0.5 | better / worse | p |
+  |---|---|---|---|---|
+  | sphere | -8.00 | -8.00 | 0 / 0 | |
+  | rastrigin | 1.19 | 1.39 | 1 / 7 | 0.078 |
+  | styblinski-tang | 0.16 | -0.42 | 11 / 5 | 0.53 |
+  | elliptic | 6.31 | 5.62 | 7 / 1 | 0.016 |
+  | levy | -5.15 | -7.57 | 15 / 1 | 0.004 |
+  | rosenbrock | -2.45 | -4.45 | 8 / 0 | 0.008 |
+  | ackley | -7.78 | -8.00 | 6 / 0 | 0.031 |
+  | griewank | -8.00 | -5.73 | 0 / 3 | 0.25 |
+  | schwefel 1.2 | 1.78 | -3.75 | 8 / 0 | 0.008 |
+  | schaffer f6 | 0.78 | 0.85 | 1 / 7 | 0.11 |
+
+  Styblinski-Tang (gap 1e-8 or a local minimum) and Griewank depend on how many runs find the right basin, so their means vary a lot between seeds. About 20% slower per run.
+- `crossover="arithmetic"` (`ArithmeticCrossover`): one alpha per pair of parents for all decision variables; all are combined, so the crossover probability is not used.
+  It did not help. Paired benchmark on the same ten functions (8 seeds): in rotated_functions_20d, against `blending`, significantly better on none and worse on Rastrigin, Rosenbrock, Ackley,
+  Griewank and Schwefel 1.2 (mean over the functions -1.77 -> -0.77); with the default operators and 10,000 evaluations better on none, worse on Sphere, Levy, Griewank and Schwefel 1.2 (1.14 -> 1.45).
 - `max_evaluations` (default `-1` = off) is an **exact** budget of cost-function calls, also usable as `exit_check="evaluations"` (`EvaluationsExitChecker`,
   whose own criterion is only `number_of_generations`). `BaseCostFinder._execute_function` counts every call (even one that raises) in
   `Population.number_of_evaluations`; `ElitismCostFinder._find_costs_for_population` evaluates only what is left of the budget and removes the unevaluated

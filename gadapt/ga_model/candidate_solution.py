@@ -29,6 +29,9 @@ class CandidateSolution(RankingModel):
         self._cost_value = definitions.FLOAT_NAN
         self.parent_cost_value = definitions.FLOAT_NAN  # of an offspring: the cost of the better parent
         self.successful_mutation_rate = None  # a SuccessfulMutationRate, own or inherited from the better parent
+        # set only with learned_coordinates_probability (LearnedCoordinates)
+        self.parent_values = None  # of an offspring: the values of the better and of the other parent
+        self.learned_step = None  # the step from the better parent, if the values were created by that operator
         self._is_immigrant = False
         self._population_generation = population_generation
         self._candidate_solution_id = None

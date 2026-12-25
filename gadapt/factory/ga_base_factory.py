@@ -44,6 +44,7 @@ class BaseGAFactory(ABC):
         self.parent_selector: Optional[BaseParentSelector] = None
         self.exit_checker: Optional[BaseExitChecker] = None
         self.crossover: Optional[BaseCrossover] = None
+        self.learned_coordinates = None
 
     def initialize_factory(self, ga, options: GAOptions):
         self._ga = ga
@@ -144,6 +145,21 @@ class BaseGAFactory(ABC):
         if self.crossover is None:
             self.crossover = self._get_crossover()
         return self.crossover
+
+    def get_learned_coordinates(self):
+        """
+        Learned Coordinates Instance, or None if learned_coordinates_probability is 0.
+        It is cached, because all the decision variable mutation selectors must share it.
+        """
+        if self.learned_coordinates is None:
+            self.learned_coordinates = self._get_learned_coordinates()
+        return self.learned_coordinates
+
+    def _get_learned_coordinates(self):
+        """
+        Learned Coordinates Instance, or None if learned_coordinates_probability is 0
+        """
+        return None
 
     def get_saturation_reset(self):
         """

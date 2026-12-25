@@ -3,6 +3,8 @@ import random
 from abc import ABC, abstractmethod
 from typing import Tuple, List
 
+import numpy as np
+
 from gadapt.ga_model.variable_value import VariableValue
 from gadapt.ga_model.candidate_solution import CandidateSolution
 from gadapt.operations.candidate_solution_update.base_candidate_solution_updater import (
@@ -144,6 +146,10 @@ class BaseCrossover(ABC):
             for offspring in (self._offspring1, self._offspring2):
                 offspring.parent_cost_value = better_parent.cost_value
                 offspring.successful_mutation_rate = better_parent.successful_mutation_rate
+            if population.options.learned_coordinates_probability > 0.0:
+                other_parent = self._father if better_parent is self._mother else self._mother
+                parent_values = tuple(np.array([g.value for g in c], dtype=float) for c in (better_parent, other_parent))
+                self._offspring1.parent_values = self._offspring2.parent_values = parent_values
         self._all_decision_variables_crossed()
         self._increase_generation()
 

@@ -29,6 +29,7 @@ class GAOptions:
         self._adaptive_step_random_probability = ga.adaptive_step_random_probability
         self._adaptive_step_min_success_rate = ga.adaptive_step_min_success_rate
         self._adaptive_step_diversity_lookback = ga.adaptive_step_diversity_lookback
+        self._learned_coordinates_probability = ga.learned_coordinates_probability
         self._set_number_of_mutation_candidate_solutions(ga)
         self._max_attempt_no = ga.max_attempt_no
         self._requested_cost = ga.requested_cost
@@ -261,6 +262,14 @@ class GAOptions:
     @adaptive_step_diversity_lookback.setter
     def adaptive_step_diversity_lookback(self, value: Optional[int]):
         self._adaptive_step_diversity_lookback = value
+
+    @property
+    def learned_coordinates_probability(self) -> float:
+        return self._learned_coordinates_probability
+
+    @learned_coordinates_probability.setter
+    def learned_coordinates_probability(self, value: float):
+        self._learned_coordinates_probability = value
 
     @property
     def parent_pool(self) -> str:
