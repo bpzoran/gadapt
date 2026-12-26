@@ -175,6 +175,7 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   Do not learn the covariance from the population, and do not drop the evolution path: both were much weaker in the prototype.
   Rotation check (ellipsoid, condition number 100, 10 variables, 40,000 evaluations, 6 seeds, probability 1, mean log10 gap unrotated / rotated): default operators
   -25.4 / -25.5, rotated_functions_20d -22.7 / -19.8; off -7.5 / -2.3 and -23.5 / -2.7.
+  In the measurements above and in the next table, rotated_functions_20d is the configuration before 2026-12-25 (trial 91 of the 0.6.7 tuning, not made for this option).
   Paired benchmark (rotated_functions_20d, `shifted_rotated`, 20 variables, 40,000 evaluations, mean log10 gap, floor 1e-8; 8 seeds, Levy and Styblinski-Tang 16):
 
   | Function | off | 0.5 | better / worse | p |
@@ -191,9 +192,32 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   | schaffer f6 | 0.78 | 0.85 | 1 / 7 | 0.11 |
 
   Styblinski-Tang (gap 1e-8 or a local minimum) and Griewank depend on how many runs find the right basin, so their means vary a lot between seeds. About 20% slower per run.
+  Tuned with it (2026-12-25, gadapt 0.6.10, hyperparameter-optimization study `gadapt-0610-all-20d-2000-shifted-rotated-area`, 100 trials, all ten functions rotated, 20 variables,
+  40,000 evaluations; the winner, trial 90, is the new rotated_functions_20d): probability 0.79, population 185, elitism 67 %, 60 random parents, BLX alpha 0.18, adaptive_step alone with
+  `adaptive_step_min_success_rate` 0.013 and the `random, adaptive_step` selection, `saturation_to_reset` 4. Final test on the published instances (not used by the search), 20 new paired seeds,
+  mean log10 gap, floor 1e-8; better / worse and p are trial 90 against the old configuration:
+
+  | Function | old | old + 0.5 | trial 90 | better / worse | p |
+  |---|---|---|---|---|---|
+  | sphere | -8.00 | -8.00 | -8.00 | 0 / 0 | |
+  | rastrigin | 1.17 | 1.46 | 1.38 | 1 / 19 | < 0.0001 |
+  | styblinski-tang | -1.00 | 0.99 | -0.46 | 8 / 9 | 0.51 |
+  | elliptic | 6.24 | 5.54 | 5.43 | 20 / 0 | < 0.0001 |
+  | levy | -4.92 | -6.59 | -7.30 | 18 / 2 | 0.006 |
+  | rosenbrock | -2.86 | -3.98 | -4.99 | 20 / 0 | < 0.0001 |
+  | ackley | -7.89 | -8.00 | -8.00 | 12 / 0 | 0.0005 |
+  | griewank | -6.80 | -4.99 | -7.41 | 4 / 1 | 0.19 |
+  | schwefel 1.2 | 1.96 | -3.22 | -4.13 | 20 / 0 | < 0.0001 |
+  | schaffer f6 | 0.80 | 0.86 | 0.84 | 7 / 13 | 0.036 |
+  | mean | -2.13 | -2.59 | -3.26 | 19 / 1 | 0.00001 |
+
+  So switching it on in an existing configuration gives less than half of the gain (and hurts Griewank and Styblinski-Tang); tune the other options with it. The 12 best trials all use it with
+  0.62-0.79, a population of 107-221, BLX and `adaptive_step_min_success_rate` 0.012-0.022. That target hurt in the 0.6.7 tuning, without the learned coordinates; its own effect here was not
+  isolated, and `adaptive_step_diversity_lookback` was not in the search. Not tuned with it: the separable and non-separable (not rotated) groups and other numbers of variables.
 - `crossover="arithmetic"` (`ArithmeticCrossover`): one alpha per pair of parents for all decision variables; all are combined, so the crossover probability is not used.
   It did not help. Paired benchmark on the same ten functions (8 seeds): in rotated_functions_20d, against `blending`, significantly better on none and worse on Rastrigin, Rosenbrock, Ackley,
   Griewank and Schwefel 1.2 (mean over the functions -1.77 -> -0.77); with the default operators and 10,000 evaluations better on none, worse on Sphere, Levy, Griewank and Schwefel 1.2 (1.14 -> 1.45).
+  (rotated_functions_20d before 2026-12-25.) In the 0.6.10 rotated tuning it was in none of the 12 best trials, but only 5 feasible trials used it; the same holds for the `adaptive_step` mutation rate (6 trials).
 - `max_evaluations` (default `-1` = off) is an **exact** budget of cost-function calls, also usable as `exit_check="evaluations"` (`EvaluationsExitChecker`,
   whose own criterion is only `number_of_generations`). `BaseCostFinder._execute_function` counts every call (even one that raises) in
   `Population.number_of_evaluations`; `ElitismCostFinder._find_costs_for_population` evaluates only what is left of the budget and removes the unevaluated
