@@ -475,6 +475,14 @@ class CommonOptionsValidator(BaseOptionsValidator):
         if lookback is not None and (isinstance(lookback, bool) or not isinstance(lookback, int) or lookback < 1):
             self._add_message("Adaptive Step Diversity Lookback must be an integer equal to or greater than 1!")
             rslt &= False
+        cost_decades = self.options.population_mutation_rate_cost_decades
+        if cost_decades is not None and (
+            isinstance(cost_decades, bool)
+            or not isinstance(cost_decades, (int, float))
+            or not 0.0 < cost_decades < float("inf")
+        ):
+            self._add_message("Population Mutation Rate Cost Decades must be a number greater than 0!")
+            rslt &= False
         learned_probability = self.options.learned_coordinates_probability
         if (
             isinstance(learned_probability, bool)

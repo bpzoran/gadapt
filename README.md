@@ -253,6 +253,8 @@ Supported values:
 
 If more values are specified, separated by a comma, one of them is randomly chosen in each generation.
 
+**population_mutation_rate_cost_decades**=*None* - Off by default. It applies only when *population_mutation_rate* contains *"cost_diversity"*. Without it, that number comes close to its upper bound early in a run and stays there. With a number greater than 0, it rises with the decades (powers of 10) by which the difference between the highest and the lowest cost of the kept candidate solutions has fallen since the first population, and reaches the upper bound after this many decades. For example, with 16 and a cost difference which has fallen from 100 to 0.000001 (8 decades), half of the upper bound is mutated. The upper bound is then also at most the number of offspring in the generation. On continuous test functions, 16 with a *percentage_of_mutation_candidate_solutions* of 100 was much better than *"cost_diversity"* without it at the same percentage, but not better than a well-chosen percentage.
+
 **population_mutation_selection**=*"parent_diversity"* - How the candidate solutions to be mutated are selected.
 Supported values:
 - *"parent_diversity"* - Candidate solutions are selected using the diversity of their parents: more similar parents (lower parent diversity) mean a higher probability of mutation for the child. The selection method is determined by the *parent_diversity_mutation_candidate_solution_sampling* parameter.
@@ -267,7 +269,7 @@ Supported values:
 - *"from_top_to_bottom"* - From Top To Bottom selection algorithm starts at the top of the list and selects candidate solutions for mutation.  
 - *"random"* - Random selection algorithm uses a uniform random number generator to select candidate solutions for mutation. In this case, selection for mutation will not depend on parent diversity.  
     
-**must_mutate_for_same_parents**=*True* - Indicates if completely the same parents must influence mutation for their children. In other words, each child will be mutated if it has parents with a diversity of value of 0. If *must_mutate_for_same_parents* has the value True, the number of mutated candidate solutions can outreach value determined by *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions*
+**must_mutate_for_same_parents**=*True* - Indicates if completely the same parents must influence mutation for their children. In other words, each child will be mutated if it has parents with a diversity of value of 0 (or nearly 0: a mean difference of their values below 5e-9 of the range of the decision variables). If *must_mutate_for_same_parents* has the value True, the number of mutated candidate solutions can outreach value determined by *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions*
 
 **candidate_solution_mutation_rate**=*"variable_columnar_diversity,random"* - How the number of mutated decision variables in a candidate solution is determined. At least one decision variable is mutated.
 Supported values:

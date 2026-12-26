@@ -312,11 +312,11 @@ class GAFactory(BaseGAFactory):
             )
         if definitions.COST_DIVERSITY in mutator_strings:
             candidate_solution_mutation_rate_determinators.append(
-                CostDiversityCandidateSolutionMutationRateDeterminator()
+                CostDiversityCandidateSolutionMutationRateDeterminator(self._options.population_mutation_rate_cost_decades)
             )
         if len(candidate_solution_mutation_rate_determinators) == 0:
             candidate_solution_mutation_rate_determinators.append(
-                CostDiversityCandidateSolutionMutationRateDeterminator()
+                CostDiversityCandidateSolutionMutationRateDeterminator(self._options.population_mutation_rate_cost_decades)
             )
         if len(candidate_solution_mutation_rate_determinators) == 1:
             main_candidate_solution_mutation_rate_determinator: (
@@ -632,6 +632,8 @@ class GAFactory(BaseGAFactory):
         # the decision variable mutator (it would fall back to a fixed standard deviation), and by
         # "adaptive_step" with adaptive_step_min_success_rate (it would keep the fixed target).
         # With adaptive_step_diversity_lookback the updater also computes the recent coefficient.
+        # "parent_diversity" needs the absolute cost diversity of the first population, the reference of
+        # the parent cost diversity (without the updater that stays NaN for every candidate solution).
         adaptive_target = (
             self._ga.adaptive_step_min_success_rate is not None
             and definitions.ADAPTIVE_STEP in self._split_option(self._ga.decision_variable_mutation)
@@ -644,6 +646,6 @@ class GAFactory(BaseGAFactory):
                 self._ga.crossover_probability_method,
                 self._ga.decision_variable_mutation,
             )
-        ) or adaptive_target:
+        ) or adaptive_target or definitions.PARENT_DIVERSITY in self._split_option(self._ga.population_mutation_selection):
             return CostDiversityPopulationUpdater(lookback)
         return BasePopulationUpdater()

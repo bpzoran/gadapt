@@ -49,7 +49,8 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   appears in a relevant option: `columnar_diversity_coefficient` (`ColumnarDiversityDecisionVariableUpdater`, token
   `variable_columnar_diversity` in a mutation rate, selection or value option **or `crossover_probability_method`**, see `_get_decision_variable_updater`) and
   `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation_rate`,
-  `crossover_probability_method` **or `decision_variable_mutation`**, see `_get_population_updater`). Anything new that reads one of them must be covered there. A NaN crossover
+  `crossover_probability_method` **or `decision_variable_mutation`**, see `_get_population_updater`; `parent_diversity` in `population_mutation_selection` also creates it,
+  for `absolute_cost_diversity_in_first_population`: without it the parent cost diversity was NaN for every candidate solution up to 0.6.10). Anything new that reads one of them must be covered there. A NaN crossover
   probability used to hang `BaseCrossover._mate_pair` forever; it is now an error.
 - Many `columnar_diversity_coefficient`s are exactly 0 once the population has converged. The samplings keep the given order of equal keys, so `VariableColumnarDiversityDecisionVariableMutationSelector` shuffles the variable values before sampling; without it the decision variables defined last were mutated several times as often as the first ones.
 - `normal_distribution_mutation_min_std_dev_decay_generations` (default `None` = off) is an opt-in: the lower bound of the Gaussian mutation's
@@ -225,6 +226,17 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   `Population.evaluation_budget_reached`. With the budget on, `CommonOptionsValidator._check_cost_function` skips its two probe calls of the cost function
   (they would not be counted). `timeout` (default 600 s) still stops budget-based runs. Validation errors for it are `ValueError`s (`_add_value_error`).
   With it off results must stay bit-identical.
+- "The same parents" (`must_mutate_for_same_parents`) are parents with a structural diversity below `SAME_PARENTS_TOLERANCE` (5e-9, in `ParentDiversityCandidateSolutionMutationSelector`).
+  Do not make it exact: up to 0.6.10 the coefficient was rounded to 8 decimals, which had the same effect by accident. Paired benchmark of the default options (20 variables, shifted, 40,000 evaluations,
+  8 seeds x 5 functions, mean log10 gap against the rounding): exactly identical parents only +0.37 separable / +0.11 non-separable (p = 0.004 / 0.008; the same on 8 other seeds: +0.35 / +0.08),
+  the tolerance -0.04 / +0.05 (p = 1 / 0.1), `must_mutate_for_same_parents=False` +0.47 / +0.08 (p = 0.00005 / 0.003). No difference in a tuned BLX configuration.
+- `population_mutation_rate_cost_decades` (default `None` = off, > 0) changes only the "cost_diversity" rate of `population_mutation_rate`: rate = decades by which `absolute_cost_diversity` (it is
+  (max - min) / (n - 1) of the costs) has fallen since the first population / this value, applied to at most the number of offspring (`population_size` / 2, on which the percentage is based, is often more
+  than all offspring; without that cap the rate saturated early again). With it off no result changes.
+  Paired benchmark (11 configurations, 20 variables, 40,000 evaluations, 150 runs, mean log10 area gap, 95 % interval): 16 decades with a limit of 100 % against the usual rate with 100 %: -0.95 (-1.30 to -0.58);
+  against the configurations as tuned (as the defaults, for the two default ones): +0.51 (+0.16 to +0.88). So it repairs a limit that is too high, it does not replace tuning the limit.
+  In the prototype its timing had no measurable effect: against a constant share equal to its own average in the same runs -0.07 (-0.34 to +0.18).
+  The scripts are in the hyperparameter-optimization project, `analysis/diversity_usage/`.
 - `ParentDiversityCandidateSolutionUpdater` is a singleton (`__new__`), so its state is shared across `GA` instances.
 - Pure-Python per-decision-variable overhead dominates for cheap cost functions (~1 ms/generation at pop 32 x 10 decision variables,
   scaling linearly with population size and decision-variable count). For real cost functions, the number of evaluations

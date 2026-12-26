@@ -26,7 +26,9 @@ class ParentDiversityCandidateSolutionUpdater(BaseCandidateSolutionUpdater):
         )
 
     def _get_parent_structural_diversity(self):
-        return round(ga_utils.average(self._genetic_diversity), 8)
+        # Not rounded: in a converged population the parents differ by less than any fixed number of decimals, and
+        # rounded values could not be ranked. The selector has the tolerance for nearly identical parents.
+        return ga_utils.average(self._genetic_diversity)
 
     def candidate_solution_prepare_update(self, mother_variable_value: VariableValue, father_variable_value: VariableValue):
         if mother_variable_value is None or father_variable_value is None:

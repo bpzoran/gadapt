@@ -166,6 +166,7 @@ class GA:
         adaptive_step_min_success_rate: Optional[float] = None,
         adaptive_step_diversity_lookback: Optional[int] = None,
         learned_coordinates_probability: float = 0.0,
+        population_mutation_rate_cost_decades: Optional[float] = None,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -256,7 +257,8 @@ class GA:
             must_mutate_for_same_parents: Indicates if completely the same
             parents must influence mutation for their children.
                 In other words, each child will be mutated if it has
-                parents with a diversity value of 0.
+                parents with a diversity value of 0, or nearly 0 (a mean
+                difference below 5e-9 of the range of the variables).
 
                 If must_mutate_for_same_parents has the value True, the
                 number of mutated candidate solutions can outreach value
@@ -297,6 +299,11 @@ class GA:
             adaptive_step_min_success_rate set, the cost diversity that sets the target is relative
             to the one this many generations ago instead of the first population. An integer of 1
             or more.
+
+            population_mutation_rate_cost_decades: Opt-in (default None = off). With "cost_diversity"
+            in population_mutation_rate, the number of mutated candidate solutions rises with the
+            decades (powers of 10) by which the cost diversity has fallen since the first population,
+            and reaches its upper bound after this many. A number greater than 0.
 
             learned_coordinates_probability: Opt-in (default 0 = off, at most 1). The probability
             that a candidate solution chosen for mutation gets its values from the
@@ -446,6 +453,7 @@ class GA:
         self.adaptive_step_min_success_rate = adaptive_step_min_success_rate
         self.adaptive_step_diversity_lookback = adaptive_step_diversity_lookback
         self.learned_coordinates_probability = learned_coordinates_probability
+        self.population_mutation_rate_cost_decades = population_mutation_rate_cost_decades
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -1129,6 +1137,26 @@ class GA:
             self._adaptive_step_min_success_rate = value
         else:
             self._adaptive_step_min_success_rate = ga_utils.try_get_float(value)
+
+    @property
+    def population_mutation_rate_cost_decades(self) -> Optional[float]:
+        """
+        Opt-in (default None = off). It applies only when population_mutation_rate contains "cost_diversity". Off, that
+        rate comes close to its upper bound early in a run and stays there. With this set, the number of mutated candidate
+        solutions is the upper bound times the decades (powers of 10) by which the difference between the highest and the
+        lowest cost of the kept candidate solutions has fallen since the first population, divided by this value (at most 1).
+        So it rises steadily while the population converges, and mutates fewer candidate solutions over a run. The upper
+        bound is then also at most the number of offspring in the generation.
+        A number greater than 0.
+        """
+        return self._population_mutation_rate_cost_decades
+
+    @population_mutation_rate_cost_decades.setter
+    def population_mutation_rate_cost_decades(self, value: Optional[float]):
+        if value is None or isinstance(value, bool):
+            self._population_mutation_rate_cost_decades = value
+        else:
+            self._population_mutation_rate_cost_decades = ga_utils.try_get_float(value)
 
     @property
     def adaptive_step_diversity_lookback(self) -> Optional[int]:
