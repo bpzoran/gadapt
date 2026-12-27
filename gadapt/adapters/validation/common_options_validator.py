@@ -116,6 +116,18 @@ class CommonOptionsValidator(BaseOptionsValidator):
             return False
         return True
 
+    def _is_mutation_rate_diversity_lookback_on(self) -> bool:
+        """
+        True if population_mutation_rate_diversity_lookback applies. The number of mutated candidate solutions is then
+        usually well below its upper bound, so the bound may be higher than the number of candidate solutions to mutate.
+        (Only offspring can be selected for mutation, whatever the number.)
+        """
+        rate = self.options.population_mutation_rate
+        if self.options.population_mutation_rate_diversity_lookback is None or not isinstance(rate, str):
+            return False
+        tokens = [token.strip() for token in rate.split(definitions.PARAM_SEPARATOR)]
+        return definitions.COST_DIVERSITY in tokens or definitions.VARIABLE_COLUMNAR_DIVERSITY in tokens
+
     def _check_nones_types_and_values(self) -> bool:
         rslt = True
         population_size = 0
@@ -180,6 +192,7 @@ class CommonOptionsValidator(BaseOptionsValidator):
             ):
                 if (
                     population_size > 0
+                    and not self._is_mutation_rate_diversity_lookback_on()
                     and self.options.number_of_mutation_candidate_solutions
                     > round(population_size * (keep_elitism_percentage / 100))
                     - immigration_number
@@ -483,6 +496,18 @@ class CommonOptionsValidator(BaseOptionsValidator):
         ):
             self._add_message("Population Mutation Rate Cost Decades must be a number greater than 0!")
             rslt &= False
+        rate_lookback = self.options.population_mutation_rate_diversity_lookback
+        if rate_lookback is not None:
+            if isinstance(rate_lookback, bool) or not isinstance(rate_lookback, int) or rate_lookback < 1:
+                self._add_message(
+                    "Population Mutation Rate Diversity Lookback must be an integer equal to or greater than 1!"
+                )
+                rslt &= False
+            elif cost_decades is not None:
+                self._add_message(
+                    "Population Mutation Rate Diversity Lookback and Population Mutation Rate Cost Decades cannot be used together!"
+                )
+                rslt &= False
         learned_probability = self.options.learned_coordinates_probability
         if (
             isinstance(learned_probability, bool)

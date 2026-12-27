@@ -25,6 +25,7 @@ class DecisionVariable:
         self.variable_id = id
         self._standard_deviation = definitions.FLOAT_NAN
         self._initial_st_dev = -1.0
+        self._mutation_rate_columnar_diversity_coefficient = definitions.FLOAT_NAN
         self._step = None
 
     def __eq__(self, other):
@@ -131,6 +132,18 @@ class DecisionVariable:
     @columnar_diversity_coefficient.setter
     def columnar_diversity_coefficient(self, value: float):
         self._standard_deviation = value
+
+    @property
+    def mutation_rate_columnar_diversity_coefficient(self) -> float:
+        """
+        The same diversity relative to the one population_mutation_rate_diversity_lookback generations ago, from 0 to 1.
+        NaN if that option is off.
+        """
+        return self._mutation_rate_columnar_diversity_coefficient
+
+    @mutation_rate_columnar_diversity_coefficient.setter
+    def mutation_rate_columnar_diversity_coefficient(self, value: float):
+        self._mutation_rate_columnar_diversity_coefficient = value
 
     def make_random_value(self):
         """

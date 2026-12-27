@@ -1,4 +1,4 @@
-from typing import Tuple, List
+from typing import Optional, Tuple, List
 
 import gadapt.ga_model.definitions as definitions
 from gadapt.factory.ga_base_factory import BaseGAFactory
@@ -294,6 +294,7 @@ class GAFactory(BaseGAFactory):
             return self.candidate_solution_mutation_rate_determinator
         mutator_strings = self._split_option(self._ga.population_mutation_rate)
         selection_strings = self._split_option(self._ga.population_mutation_selection)
+        use_recent_diversity = self._options.population_mutation_rate_diversity_lookback is not None
         candidate_solution_mutation_rate_determinators: List[
             BaseCandidateSolutionMutationRateDeterminator
         ] = []
@@ -308,15 +309,15 @@ class GAFactory(BaseGAFactory):
             )
         if definitions.VARIABLE_COLUMNAR_DIVERSITY in mutator_strings:
             candidate_solution_mutation_rate_determinators.append(
-                VariableColumnarDiversityCandidateSolutionMutationRateDeterminator()
+                VariableColumnarDiversityCandidateSolutionMutationRateDeterminator(use_recent_diversity)
             )
         if definitions.COST_DIVERSITY in mutator_strings:
             candidate_solution_mutation_rate_determinators.append(
-                CostDiversityCandidateSolutionMutationRateDeterminator(self._options.population_mutation_rate_cost_decades)
+                CostDiversityCandidateSolutionMutationRateDeterminator(self._options.population_mutation_rate_cost_decades, use_recent_diversity)
             )
         if len(candidate_solution_mutation_rate_determinators) == 0:
             candidate_solution_mutation_rate_determinators.append(
-                CostDiversityCandidateSolutionMutationRateDeterminator(self._options.population_mutation_rate_cost_decades)
+                CostDiversityCandidateSolutionMutationRateDeterminator(self._options.population_mutation_rate_cost_decades, use_recent_diversity)
             )
         if len(candidate_solution_mutation_rate_determinators) == 1:
             main_candidate_solution_mutation_rate_determinator: (
@@ -594,6 +595,14 @@ class GAFactory(BaseGAFactory):
             return ArithmeticCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
         return BlendingCrossover(candidate_solution_updater, candidate_solution_mutation_selector, crossover_probability_determinator)
 
+    def _get_mutation_rate_lookback(self, token: str) -> Optional[int]:
+        """
+        population_mutation_rate_diversity_lookback if population_mutation_rate contains the token, otherwise None
+        """
+        if token in self._split_option(self._ga.population_mutation_rate):
+            return self._ga.population_mutation_rate_diversity_lookback
+        return None
+
     def _get_decision_variable_updater(self):
         """
         Decision Variable Updater Instance
@@ -612,7 +621,7 @@ class GAFactory(BaseGAFactory):
             for token in self._split_option(value)
         ]
         if definitions.VARIABLE_COLUMNAR_DIVERSITY in all_strings:
-            return ColumnarDiversityDecisionVariableUpdater()
+            return ColumnarDiversityDecisionVariableUpdater(self._get_mutation_rate_lookback(definitions.VARIABLE_COLUMNAR_DIVERSITY))
         return BaseDecisionVariableUpdater()
 
     def _get_candidate_solution_updater(self):
@@ -631,7 +640,8 @@ class GAFactory(BaseGAFactory):
         # probability method (without the updater it stays NaN, and so does the probability) and by
         # the decision variable mutator (it would fall back to a fixed standard deviation), and by
         # "adaptive_step" with adaptive_step_min_success_rate (it would keep the fixed target).
-        # With adaptive_step_diversity_lookback the updater also computes the recent coefficient.
+        # With adaptive_step_diversity_lookback or population_mutation_rate_diversity_lookback the updater also
+        # computes the coefficient relative to that many generations ago.
         # "parent_diversity" needs the absolute cost diversity of the first population, the reference of
         # the parent cost diversity (without the updater that stays NaN for every candidate solution).
         adaptive_target = (
@@ -647,5 +657,5 @@ class GAFactory(BaseGAFactory):
                 self._ga.decision_variable_mutation,
             )
         ) or adaptive_target or definitions.PARENT_DIVERSITY in self._split_option(self._ga.population_mutation_selection):
-            return CostDiversityPopulationUpdater(lookback)
+            return CostDiversityPopulationUpdater(lookback, self._get_mutation_rate_lookback(definitions.COST_DIVERSITY))
         return BasePopulationUpdater()

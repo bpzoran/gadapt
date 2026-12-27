@@ -43,6 +43,8 @@ class Population:
         self.relative_cost_diversity_coefficient = float("NaN")
         # set only with adaptive_step_diversity_lookback (CostDiversityPopulationUpdater)
         self.recent_relative_cost_diversity_coefficient = float("NaN")
+        # set only with population_mutation_rate_diversity_lookback (CostDiversityPopulationUpdater)
+        self.mutation_rate_cost_diversity_coefficient = float("NaN")
         self.stddev_cost_diversity_coefficient = float("NaN")
         self.absolute_cost_diversity_in_first_population = float("NaN")
         self.relative_cost_diversity_in_first_population = float("NaN")

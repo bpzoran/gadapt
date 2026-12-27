@@ -1,11 +1,11 @@
 import math
-from collections import deque
 from typing import Optional
 
 from gadapt.operations.population_update.base_population_updater import (
     BasePopulationUpdater,
 )
 from gadapt.utils import ga_utils
+from gadapt.utils.diversity_lookback import DiversityLookback
 
 
 class CostDiversityPopulationUpdater(BasePopulationUpdater):
@@ -15,14 +15,18 @@ class CostDiversityPopulationUpdater(BasePopulationUpdater):
 
     With lookback set, it also updates the recent relative cost diversity coefficient: the same log-space
     diversity relative to the one `lookback` generations ago (or to the oldest one kept, early in a run),
-    between 0.0 and 1.0.
+    between 0.0 and 1.0. mutation_rate_lookback does the same for the coefficient that sets the number of mutated
+    candidate solutions. The two are independent of each other.
     """
 
-    def __init__(self, lookback: Optional[int] = None):
+    def __init__(self, lookback: Optional[int] = None, mutation_rate_lookback: Optional[int] = None):
         super().__init__()
         self.lookback = lookback
-        # (generation, log-space diversity) of the last lookback + 1 generations
-        self._recent_log_diversities = deque()
+        self.mutation_rate_lookback = mutation_rate_lookback
+        self._recent_diversity = None if lookback is None else DiversityLookback(lookback)
+        self._mutation_rate_diversity = (
+            None if mutation_rate_lookback is None else DiversityLookback(mutation_rate_lookback)
+        )
 
     def _calculate_absolute_cost_diversity(self):
         allocated_values = [
@@ -110,7 +114,7 @@ class CostDiversityPopulationUpdater(BasePopulationUpdater):
         shift = 1.0 - min_val if min_val < 1.0 else 0.0
         return ga_utils.average_difference([math.log(v + shift) for v in raw_values])
 
-    def calculate_recent_coefficient_of_population_diversity(self) -> float:
+    def _calculate_recent_coefficient(self, diversity_lookback: DiversityLookback) -> float:
         """
         The log-space diversity relative to the one lookback generations ago.
         1.0 = not lower than then, 0.0 = converged to identical costs since then.
@@ -118,18 +122,7 @@ class CostDiversityPopulationUpdater(BasePopulationUpdater):
         current = self._log_cost_diversity()
         if current is None:
             return float("NaN")
-        generation = self.population.population_generation
-        history = self._recent_log_diversities
-        if history and history[-1][0] == generation:
-            # updated again in the same generation (after a saturation reset): replace the value
-            history.pop()
-        history.append((generation, current))
-        while len(history) > self.lookback + 1:
-            history.popleft()
-        reference = history[0][1]
-        if reference == 0:
-            return 1.0
-        return max(0.0, min(1.0, current / reference))
+        return diversity_lookback.update(self.population.population_generation, current)
 
     def calculate_coefficient_of_population_diversity(self) -> float:
         """
@@ -181,9 +174,13 @@ class CostDiversityPopulationUpdater(BasePopulationUpdater):
         self.population.relative_cost_diversity_coefficient = (
             self.calculate_coefficient_of_population_diversity()
         )
-        if self.lookback is not None:
+        if self._recent_diversity is not None:
             self.population.recent_relative_cost_diversity_coefficient = (
-                self.calculate_recent_coefficient_of_population_diversity()
+                self._calculate_recent_coefficient(self._recent_diversity)
+            )
+        if self._mutation_rate_diversity is not None:
+            self.population.mutation_rate_cost_diversity_coefficient = (
+                self._calculate_recent_coefficient(self._mutation_rate_diversity)
             )
         if math.isnan(self.population.absolute_cost_diversity_in_first_population):
             self.population.absolute_cost_diversity_in_first_population = (

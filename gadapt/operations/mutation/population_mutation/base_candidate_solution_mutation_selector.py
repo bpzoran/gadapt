@@ -53,6 +53,11 @@ class BaseCandidateSolutionMutationSelector(ABC):
         self.number_of_mutation_candidate_solutions = self._candidate_solution_mutation_rate_determinator.get_number_of_mutation_candidate_solutions(
             self.population, max_number_of_mutated_candidate_solutions
         )
+        if population.options.population_mutation_rate_diversity_lookback is not None:
+            # the upper bound may be higher than the number of offspring
+            self.number_of_mutation_candidate_solutions = min(
+                self.number_of_mutation_candidate_solutions, len(self._get_unallocated_candidate_solutions())
+            )
         candidate_solutions_for_mutation = self._get_candidate_solutions_for_mutation()
         candidate_solutions_for_mutation = [c for c in candidate_solutions_for_mutation if not c.is_mutated]
         self._mutate_population(candidate_solutions_for_mutation)

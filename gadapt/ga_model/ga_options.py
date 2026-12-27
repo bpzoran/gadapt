@@ -31,6 +31,7 @@ class GAOptions:
         self._adaptive_step_diversity_lookback = ga.adaptive_step_diversity_lookback
         self._learned_coordinates_probability = ga.learned_coordinates_probability
         self._population_mutation_rate_cost_decades = ga.population_mutation_rate_cost_decades
+        self._population_mutation_rate_diversity_lookback = ga.population_mutation_rate_diversity_lookback
         self._set_number_of_mutation_candidate_solutions(ga)
         self._max_attempt_no = ga.max_attempt_no
         self._requested_cost = ga.requested_cost
@@ -271,6 +272,14 @@ class GAOptions:
     @population_mutation_rate_cost_decades.setter
     def population_mutation_rate_cost_decades(self, value: Optional[float]):
         self._population_mutation_rate_cost_decades = value
+
+    @property
+    def population_mutation_rate_diversity_lookback(self) -> Optional[int]:
+        return self._population_mutation_rate_diversity_lookback
+
+    @population_mutation_rate_diversity_lookback.setter
+    def population_mutation_rate_diversity_lookback(self, value: Optional[int]):
+        self._population_mutation_rate_diversity_lookback = value
 
     @property
     def learned_coordinates_probability(self) -> float:

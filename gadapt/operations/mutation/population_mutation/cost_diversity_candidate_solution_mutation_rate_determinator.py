@@ -19,14 +19,19 @@ class CostDiversityCandidateSolutionMutationRateDeterminator(
     divided by cost_decades, between 0 and 1. It rises steadily for as long as the population converges. It is then applied
     to at most the number of offspring: the upper bound comes from the population size and can be higher than that, and
     all offspring would be mutated long before the rate reaches 1.
+
+    With use_recent_diversity, the rate is 1 - the cost diversity relative to the one population_mutation_rate_diversity_lookback
+    generations ago, so it is high while the costs are converging and low while their diversity is steady.
     """
 
     def __init__(
         self,
         cost_decades: Optional[float] = None,
+        use_recent_diversity: bool = False,
     ) -> None:
         super().__init__()
         self.cost_decades = cost_decades
+        self.use_recent_diversity = use_recent_diversity
 
     def _get_mutation_rate(self) -> float:
         if (
@@ -37,6 +42,10 @@ class CostDiversityCandidateSolutionMutationRateDeterminator(
         ):
             gadapt_log_error("absolute_cost_diversity not set!")
             return 1.0
+        if self.use_recent_diversity:
+            coefficient = self.population.mutation_rate_cost_diversity_coefficient
+            # NaN: fewer than two costs
+            return 1.0 if math.isnan(coefficient) else 1.0 - coefficient
         if self.cost_decades is not None:
             reference = self.population.absolute_cost_diversity_in_first_population
             if 0.0 < reference < math.inf:

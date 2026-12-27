@@ -237,6 +237,16 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   against the configurations as tuned (as the defaults, for the two default ones): +0.51 (+0.16 to +0.88). So it repairs a limit that is too high, it does not replace tuning the limit.
   In the prototype its timing had no measurable effect: against a constant share equal to its own average in the same runs -0.07 (-0.34 to +0.18).
   The scripts are in the hyperparameter-optimization project, `analysis/diversity_usage/`.
+- `population_mutation_rate_diversity_lookback` (default `None` = off, int >= 1; not together with `population_mutation_rate_cost_decades`) makes both diversity rules of `population_mutation_rate` compare
+  with K generations ago instead of the first population: rate = 1 - ratio. `utils/diversity_lookback.py` (`DiversityLookback`, run state) computes the ratio, also for `adaptive_step_diversity_lookback`; the two lookbacks are
+  independent, each with its own coefficient (`Population.mutation_rate_cost_diversity_coefficient`, `DecisionVariable.mutation_rate_columnar_diversity_coefficient`), so no other rule sees it.
+  With it off seeded runs are bit-identical (checked against `git archive HEAD`); with it on they were bit-identical to the prototype.
+  It measures how fast the diversity changes, not how much is left: steady diversity gives a ratio near 1 and few mutations. So the best upper bound is higher (best 32 for K 5-100 with 16 offspring,
+  12 for the first population). The validator therefore allows a `number_of_mutation_candidate_solutions` above the number of kept candidate solutions, but only while the lookback applies
+  (`_is_mutation_rate_diversity_lookback_on`); while the option is set, `BaseCandidateSolutionMutationSelector.mutate` caps the number at the offspring (otherwise the composed selector also asks its second selector, which only wastes random numbers: seeded runs then differ from the benchmarked prototype). `percentage_of_mutation_candidate_solutions` keeps its limit (100 % = 15 of 16 there). No gain (mean log10 area gap, 40,000 evaluations, new seeds): default options, 20 variables, 80 pairs,
+  K 20 with 32 against the first population with 12: +0.09 (-0.12 to +0.32), against a constant 11: +0.20 (-0.04 to +0.41); 50 variables, 30 pairs: +0.24 (-0.13 to +0.64) / +0.06 (-0.19 to +0.27).
+  With 4 x the tuned bound of two tuned configurations K 20 is 1.40 (1.13 to 1.66) better than the first population, nearly all of it in the non-separable one; a constant number with the same share (16 %) is as good.
+  The scripts are in the hyperparameter-optimization project, `analysis/diversity_usage/` (`rt.py`, `rt2.py`).
 - `ParentDiversityCandidateSolutionUpdater` is a singleton (`__new__`), so its state is shared across `GA` instances.
 - Pure-Python per-decision-variable overhead dominates for cheap cost functions (~1 ms/generation at pop 32 x 10 decision variables,
   scaling linearly with population size and decision-variable count). For real cost functions, the number of evaluations
@@ -244,7 +254,7 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
 
 ## Ideas not yet tested (diversity and adaptive_step)
 - Both diversity coefficients are relative to the first population, so they fall to ~0 early and a rule driven by them acts as a constant
-  (`adaptive_step_diversity_lookback` fixes this for the adaptive step target; the other rules still use the first population).
+  (`adaptive_step_diversity_lookback` fixes this for the adaptive step target, `population_mutation_rate_diversity_lookback` for the number of mutated candidate solutions; the other rules still use the first population).
   The cost measure is `log(cost - min + 1)`, which is the absolute spread once the costs are within 1 of each other: it is not scale-free.
 - Spread-scaled adaptive step: step_i = m_i x spread_i (a variable's spread in the population, in its own units), the success rule
   learning only the multiplier m_i (~0.3-3). The population supplies the scale, so the step follows convergence with few updates per variable

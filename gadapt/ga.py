@@ -167,6 +167,7 @@ class GA:
         adaptive_step_diversity_lookback: Optional[int] = None,
         learned_coordinates_probability: float = 0.0,
         population_mutation_rate_cost_decades: Optional[float] = None,
+        population_mutation_rate_diversity_lookback: Optional[int] = None,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -224,6 +225,9 @@ class GA:
                 This value is the upper bound - the actual
                 number of mutated candidate solutions
                 can vary from 1 to number_of_mutation_candidate_solutions.
+
+                It must not be higher than the number of kept candidate solutions minus
+                immigration_number, except with population_mutation_rate_diversity_lookback.
 
             percentage_of_mutation_candidate_solutions: The percentage of mutated candidate solutions
             in the population.
@@ -304,6 +308,12 @@ class GA:
             in population_mutation_rate, the number of mutated candidate solutions rises with the
             decades (powers of 10) by which the cost diversity has fallen since the first population,
             and reaches its upper bound after this many. A number greater than 0.
+
+            population_mutation_rate_diversity_lookback: Opt-in (default None = off). The cost and the
+            columnar diversity that set the number of mutated candidate solutions are relative to the
+            ones this many generations ago instead of the first population. An integer of 1 or more.
+            number_of_mutation_candidate_solutions may then be higher than the number of offspring.
+            It cannot be used together with population_mutation_rate_cost_decades.
 
             learned_coordinates_probability: Opt-in (default 0 = off, at most 1). The probability
             that a candidate solution chosen for mutation gets its values from the
@@ -454,6 +464,7 @@ class GA:
         self.adaptive_step_diversity_lookback = adaptive_step_diversity_lookback
         self.learned_coordinates_probability = learned_coordinates_probability
         self.population_mutation_rate_cost_decades = population_mutation_rate_cost_decades
+        self.population_mutation_rate_diversity_lookback = population_mutation_rate_diversity_lookback
         self.crossover = crossover
         self.population_mutation = population_mutation
         self.population_mutation_rate = population_mutation_rate
@@ -635,6 +646,8 @@ class GA:
         overrides percentage_of_mutation_candidate_solutions.
         This value is the upper bound - the actual number of
         mutated candidate solutions can vary from 1 to number_of_mutation_candidate_solutions.
+        It must not be higher than the number of kept candidate solutions (see keep_elitism_percentage) minus
+        immigration_number, except with population_mutation_rate_diversity_lookback.
         """
         return self._number_of_mutation_candidate_solutions
 
@@ -1157,6 +1170,27 @@ class GA:
             self._population_mutation_rate_cost_decades = value
         else:
             self._population_mutation_rate_cost_decades = ga_utils.try_get_float(value)
+
+    @property
+    def population_mutation_rate_diversity_lookback(self) -> Optional[int]:
+        """
+        Opt-in (default None = off). It applies only when population_mutation_rate contains "cost_diversity" or
+        "variable_columnar_diversity". The diversity that sets the number of mutated candidate solutions is then relative
+        to the one this many generations ago, instead of the one of the first population, which the population usually
+        leaves far behind early in a run. So many candidate solutions are mutated while the diversity is falling, and few
+        while it is steady. This mutates fewer of them on average, so the best upper bound
+        (number_of_mutation_candidate_solutions) is usually higher than without it, and with this option it may be higher
+        than the number of offspring. Never more than all offspring are mutated. An integer of 1 or more. It cannot be
+        used together with population_mutation_rate_cost_decades.
+        """
+        return self._population_mutation_rate_diversity_lookback
+
+    @population_mutation_rate_diversity_lookback.setter
+    def population_mutation_rate_diversity_lookback(self, value: Optional[int]):
+        if value is None or isinstance(value, bool):
+            self._population_mutation_rate_diversity_lookback = value
+        else:
+            self._population_mutation_rate_diversity_lookback = ga_utils.try_get_int(value)
 
     @property
     def adaptive_step_diversity_lookback(self) -> Optional[int]:
