@@ -168,6 +168,7 @@ class GA:
         learned_coordinates_probability: float = 0.0,
         population_mutation_rate_cost_decades: Optional[float] = None,
         population_mutation_rate_diversity_lookback: Optional[int] = None,
+        same_parents_tolerance: float = 5e-9,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -214,7 +215,7 @@ class GA:
             "strict" (default "cost_diversity,variable_columnar_diversity").
 
             population_mutation_selection: How the candidate solutions to be mutated are
-            selected: "parent_diversity" (default) and/or "random".
+            selected: "parent_diversity" (default), "same_parents" and/or "random".
 
             number_of_mutation_candidate_solutions: The number of
             mutation candidate solutions in the population.
@@ -261,13 +262,19 @@ class GA:
             must_mutate_for_same_parents: Indicates if completely the same
             parents must influence mutation for their children.
                 In other words, each child will be mutated if it has
-                parents with a diversity value of 0, or nearly 0 (a mean
-                difference below 5e-9 of the range of the variables).
+                parents with a diversity value of 0, or nearly 0 (at most
+                same_parents_tolerance). It applies when population_mutation_selection
+                contains "parent_diversity" or "same_parents".
 
                 If must_mutate_for_same_parents has the value True, the
                 number of mutated candidate solutions can outreach value
                 determined by number_of_mutation_candidate_solutions or
                 percentage_of_mutation_candidate_solutions
+
+            same_parents_tolerance: The highest difference of parents that count as the same
+            (default 5e-9): the mean difference of their values, relative to the range of each
+            decision variable. A number from 0 (only identical parents) to 1. It applies to the
+            "same_parents" selection and to must_mutate_for_same_parents.
 
             candidate_solution_mutation: Deprecated, use candidate_solution_mutation_rate and
             candidate_solution_mutation_selection.
@@ -471,6 +478,7 @@ class GA:
         self.population_mutation_selection = population_mutation_selection
         self.crossover_probability_method = crossover_probability_method
         self.must_mutate_for_same_parents = must_mutate_for_same_parents
+        self.same_parents_tolerance = same_parents_tolerance
         self.number_of_mutation_candidate_solutions = number_of_mutation_candidate_solutions
         self.percentage_of_mutation_candidate_solutions = percentage_of_mutation_candidate_solutions
         self.number_of_mutation_decision_variables = number_of_mutation_decision_variables
@@ -792,13 +800,16 @@ class GA:
     @property
     def population_mutation_selection(self) -> str:
         """
-        How the candidate solutions to be mutated are selected. Both values can be given, separated by a comma.
+        How the candidate solutions to be mutated are selected. More values can be given, separated by a comma.
 
         Supported values:
 
         **"parent_diversity"** (default) - Candidate solutions are selected using the diversity of their
         parents: more similar parents mean a higher probability of mutation for the child. The sampling
         method is determined by parent_diversity_mutation_candidate_solution_sampling.
+
+        **"same_parents"** - Candidate solutions whose parents are the same (their difference is at most
+        same_parents_tolerance) are selected first. The rest, if any, is selected randomly from the others.
 
         **"random"** - Candidate solutions are selected randomly.
         """
@@ -1416,7 +1427,7 @@ class GA:
         Indicates if completely the same parents must influence
         mutation for their children.
         In other words, each child will be mutated if it has parents
-        with a diversity value of 0.
+        with a diversity value of 0, or nearly 0 (at most same_parents_tolerance).
         If must_mutate_for_same_parents has the value True, the number of
         mutated candidate solutions can outreach value determined
         by number_of_mutation_candidate_solutions
@@ -1427,6 +1438,19 @@ class GA:
     @must_mutate_for_same_parents.setter
     def must_mutate_for_same_parents(self, value: bool):
         self._must_mutate_for_same_parents = ga_utils.try_get_bool(value)
+
+    @property
+    def same_parents_tolerance(self) -> float:
+        """
+        The highest difference of parents that count as the same (default 5e-9, from 0 to 1): the mean difference of
+        their values, relative to the range of each decision variable. With 0 only identical parents count. It applies
+        to the "same_parents" value of population_mutation_selection and to must_mutate_for_same_parents.
+        """
+        return self._same_parents_tolerance
+
+    @same_parents_tolerance.setter
+    def same_parents_tolerance(self, value: float):
+        self._same_parents_tolerance = value if isinstance(value, bool) else ga_utils.try_get_float(value)
 
     @property
     def timeout(self) -> int | str:

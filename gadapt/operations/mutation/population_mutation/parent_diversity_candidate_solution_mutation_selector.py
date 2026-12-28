@@ -20,10 +20,6 @@ class ParentDiversityCandidateSolutionMutationSelector(BaseCandidateSolutionMuta
     """
     Selects and mutates candidate solutions in a population based on their parent diversity.
     """
-    # Parents with a structural diversity (the mean difference of their values, relative to the range of each decision
-    # variable) below this value count as the same parents. Nearly identical parents are included deliberately: their
-    # crossover hardly changes anything, and with exactly identical parents only, the default options converged worse.
-    SAME_PARENTS_TOLERANCE = 5e-9
 
     def __init__(
         self,
@@ -43,9 +39,6 @@ class ParentDiversityCandidateSolutionMutationSelector(BaseCandidateSolutionMuta
         """Returns the diversity coefficient for a given candidate solution."""
         pass
 
-    def _has_same_parents(self, c: CandidateSolution) -> bool:
-        return c.parent_structural_diversity_coefficient < self.SAME_PARENTS_TOLERANCE
-
     def _get_candidate_solutions_for_mutation(self):
         if self.population is None:
             raise Exception("Population must not be null")
@@ -56,8 +49,8 @@ class ParentDiversityCandidateSolutionMutationSelector(BaseCandidateSolutionMuta
             gadapt_log_error(f"{type(self).__name__}: parent diversity coefficient not set!")
         candidate_solutions_for_mutation: list[CandidateSolution] = []
         if self.population.options.must_mutate_for_same_parents:
-            # "The same parents" means parents with (nearly) identical variable values, i.e. a parent structural
-            # diversity of about 0, whichever diversity coefficient is used to rank the other candidate solutions.
+            # The structural diversity decides which parents are the same, whichever diversity coefficient is used
+            # to rank the other candidate solutions.
             candidate_solutions_for_mutation = [
                 c
                 for c in unallocated_candidate_solutions

@@ -260,9 +260,10 @@ If more values are specified, separated by a comma, one of them is randomly chos
 **population_mutation_selection**=*"parent_diversity"* - How the candidate solutions to be mutated are selected.
 Supported values:
 - *"parent_diversity"* - Candidate solutions are selected using the diversity of their parents: more similar parents (lower parent diversity) mean a higher probability of mutation for the child. The selection method is determined by the *parent_diversity_mutation_candidate_solution_sampling* parameter.
+- *"same_parents"* - Candidate solutions whose parents are the same (their difference is at most *same_parents_tolerance*) are selected first, in random order. If there are fewer of them than candidate solutions to be mutated, the rest is selected randomly from the others.
 - *"random"* - Candidate solutions are selected randomly.
 
-Both values can be specified, separated by a comma, in which case they are applied in a random order. For example, *population_mutation_rate="cost_diversity"* with *population_mutation_selection="random"* means that the cost diversity determines how many candidate solutions are mutated, and they are chosen randomly.
+More values can be specified, separated by a comma, in which case they are applied in a random order. For example, *population_mutation_rate="cost_diversity"* with *population_mutation_selection="random"* means that the cost diversity determines how many candidate solutions are mutated, and they are chosen randomly.
 
 **parent_diversity_mutation_candidate_solution_sampling**=*"roulette_wheel"* - The selection algorithm for mutating candidate solutions when *population_mutation_selection* contains value *"parent_diversity"*. It only applies when *population_mutation_selection* has value *"parent_diversity"*. It determines the way how candidate solutions are to be selected based on the diversity of their parents.  
 Supported values:
@@ -271,7 +272,9 @@ Supported values:
 - *"from_top_to_bottom"* - From Top To Bottom selection algorithm starts at the top of the list and selects candidate solutions for mutation.  
 - *"random"* - Random selection algorithm uses a uniform random number generator to select candidate solutions for mutation. In this case, selection for mutation will not depend on parent diversity.  
     
-**must_mutate_for_same_parents**=*True* - Indicates if completely the same parents must influence mutation for their children. In other words, each child will be mutated if it has parents with a diversity of value of 0 (or nearly 0: a mean difference of their values below 5e-9 of the range of the decision variables). If *must_mutate_for_same_parents* has the value True, the number of mutated candidate solutions can outreach value determined by *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions*
+**must_mutate_for_same_parents**=*True* - Indicates if completely the same parents must influence mutation for their children. In other words, each child will be mutated if it has parents with a diversity of value of 0 (or nearly 0: at most *same_parents_tolerance*). It applies when *population_mutation_selection* contains *"parent_diversity"* or *"same_parents"*. If *must_mutate_for_same_parents* has the value True, the number of mutated candidate solutions can outreach value determined by *number_of_mutation_candidate_solutions* or *percentage_of_mutation_candidate_solutions*
+
+**same_parents_tolerance**=*5e-9* - The highest difference of parents that count as the same: the mean difference of their values, relative to the range of each decision variable. A number from 0 (only identical parents) to 1. A higher value means that more candidate solutions count as having the same parents, and earlier in a run. It applies to the *"same_parents"* value of *population_mutation_selection* and to *must_mutate_for_same_parents*; without either it has no effect. When tuning it, use a logarithmic scale. With *must_mutate_for_same_parents* set to True (the default), a high tolerance can mean that nearly all offspring are mutated, whatever *population_mutation_rate* determines; set it to False to keep the number.
 
 **candidate_solution_mutation_rate**=*"variable_columnar_diversity,random"* - How the number of mutated decision variables in a candidate solution is determined. At least one decision variable is mutated.
 Supported values:

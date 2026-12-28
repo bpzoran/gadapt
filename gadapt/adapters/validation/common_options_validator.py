@@ -363,6 +363,10 @@ class CommonOptionsValidator(BaseOptionsValidator):
         elif not isinstance(self.options.must_mutate_for_same_parents, bool):
             self._add_message("Must Mutate For Same Parents must be type bool!")
             rslt &= False
+        tolerance = self.options.same_parents_tolerance
+        if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or not 0.0 <= tolerance <= 1.0:
+            self._add_message("Same Parents Tolerance must be a number between 0 and 1!")
+            rslt &= False
         if definitions.PARENT_DIVERSITY in self.options.population_mutation_selection:
             if self.options.parent_diversity_mutation_candidate_solution_sampling is None:
                 self._add_message(

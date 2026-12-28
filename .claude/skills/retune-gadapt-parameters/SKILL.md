@@ -22,7 +22,7 @@ gain is not seed noise.
 | Question | Parameter | Values (default in **bold**) |
 |---|---|---|
 | How many candidate solutions are mutated? | `population_mutation_rate` | **`cost_diversity`**, **`variable_columnar_diversity`**, `random`, `strict` |
-| Which candidate solutions? | `population_mutation_selection` | **`parent_diversity`**, `random` |
+| Which candidate solutions? | `population_mutation_selection` | **`parent_diversity`**, `same_parents`, `random` |
 | Upper bound of that number | `number_of_mutation_candidate_solutions` or `percentage_of_mutation_candidate_solutions` | **50 %** |
 | How many decision variables in each? | `candidate_solution_mutation_rate` | **`variable_columnar_diversity`**, **`random`**, `strict` |
 | Which decision variables? | `candidate_solution_mutation_selection` | **`variable_columnar_diversity`**, **`random`** |
@@ -52,6 +52,8 @@ Read this before choosing candidates. Several settings do less, or something els
 - `candidate_solution_mutation_selection` never changes the count. With both values, the count is split between them.
 - `population_mutation_selection="parent_diversity,random"`: one method, in random order, usually takes the whole count.
 - `must_mutate_for_same_parents=True` (default) can mutate more candidate solutions than the rate asked for.
+- `same_parents_tolerance` (5e-9) sets which parents count as the same, for `must_mutate_for_same_parents` and the
+  `same_parents` selection. Tune it on a logarithmic scale.
 - `parent_diversity_mutation_candidate_solution_sampling` matters only with `parent_diversity`;
   `variable_columnar_diversity_mutation_decision_variable_sampling` only with `variable_columnar_diversity` selection.
 - A `tournament,N` decision-variable sampling fails validation when rate **and** selection are both exactly
@@ -113,7 +115,7 @@ Go through the groups in this order, carrying the winner into the next `"baselin
 | B | Which variables? | each single `candidate_solution_mutation_selection`; then its sampling |
 | C | What value? | each single `decision_variable_mutation`; `cost_diversity,random` |
 | D | How many candidate solutions? | each single `population_mutation_rate`; percentage 25 and 100 |
-| E | Which candidate solutions? | `random`; `must_mutate_for_same_parents=false`; parent sampling |
+| E | Which candidate solutions? | `random`; `same_parents` with its tolerance; `must_mutate_for_same_parents=false`; parent sampling |
 | F | Crossover | `blx`, `uniform`; each `crossover_probability_method` |
 | G | Population | `population_size` 16, 64; `keep_elitism_percentage` 30, 70 |
 | H | Late refinement | see below |

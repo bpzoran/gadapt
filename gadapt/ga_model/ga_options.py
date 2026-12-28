@@ -54,6 +54,7 @@ class GAOptions:
         self._decision_variables = ga._decision_variables
         self._set_number_of_mutation_decision_variables(ga)
         self._must_mutate_for_same_parents = ga.must_mutate_for_same_parents
+        self._same_parents_tolerance = ga.same_parents_tolerance
         self._timeout = ga.timeout
         self._max_evaluations = ga.max_evaluations
 
@@ -425,6 +426,17 @@ class GAOptions:
     @must_mutate_for_same_parents.setter
     def must_mutate_for_same_parents(self, value: bool):
         self._must_mutate_for_same_parents = value
+
+    @property
+    def same_parents_tolerance(self) -> float:
+        """
+        The highest parent structural diversity of parents that count as the same.
+        """
+        return self._same_parents_tolerance
+
+    @same_parents_tolerance.setter
+    def same_parents_tolerance(self, value: float):
+        self._same_parents_tolerance = value
 
     @property
     def timeout(self) -> int:

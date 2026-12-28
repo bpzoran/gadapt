@@ -226,8 +226,10 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   `Population.evaluation_budget_reached`. With the budget on, `CommonOptionsValidator._check_cost_function` skips its two probe calls of the cost function
   (they would not be counted). `timeout` (default 600 s) still stops budget-based runs. Validation errors for it are `ValueError`s (`_add_value_error`).
   With it off results must stay bit-identical.
-- "The same parents" (`must_mutate_for_same_parents`) are parents with a structural diversity below `SAME_PARENTS_TOLERANCE` (5e-9, in `ParentDiversityCandidateSolutionMutationSelector`).
-  Do not make it exact: up to 0.6.10 the coefficient was rounded to 8 decimals, which had the same effect by accident. Paired benchmark of the default options (20 variables, shifted, 40,000 evaluations,
+- "The same parents" are parents with a structural diversity of at most `same_parents_tolerance` (default 5e-9, `BaseCandidateSolutionMutationSelector._has_same_parents`; a constant up to 0.6.10).
+  It is used by `must_mutate_for_same_parents` and by the `population_mutation_selection` token `same_parents` (`SameParentsCandidateSolutionMutationSelector`: offspring of the same parents first, the rest
+  random; with `must_mutate_for_same_parents` all of them, even above the number; none if the number is 0). Both need `ParentDiversityCandidateSolutionUpdater` (`get_candidate_solution_updater`).
+  The selector and tolerances other than 0 and 5e-9 are not benchmarked. Do not make the default exact (0): up to 0.6.10 the coefficient was rounded to 8 decimals, which had the same effect by accident. Paired benchmark of the default options (20 variables, shifted, 40,000 evaluations,
   8 seeds x 5 functions, mean log10 gap against the rounding): exactly identical parents only +0.37 separable / +0.11 non-separable (p = 0.004 / 0.008; the same on 8 other seeds: +0.35 / +0.08),
   the tolerance -0.04 / +0.05 (p = 1 / 0.1), `must_mutate_for_same_parents=False` +0.47 / +0.08 (p = 0.00005 / 0.003). No difference in a tuned BLX configuration.
 - `population_mutation_rate_cost_decades` (default `None` = off, > 0) changes only the "cost_diversity" rate of `population_mutation_rate`: rate = decades by which `absolute_cost_diversity` (it is

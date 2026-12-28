@@ -80,6 +80,14 @@ class BaseCandidateSolutionMutationSelector(ABC):
     def mutate_candidate_solution(self, c: CandidateSolution, number_of_mutated_candidate_solutions: int):
         self._decision_variable_mutation_selector.mutate(c, number_of_mutated_candidate_solutions)
 
+    def _has_same_parents(self, c: CandidateSolution) -> bool:
+        """
+        "The same parents" means parents with (nearly) identical variable values: their structural diversity (the mean
+        difference of their values, relative to the range of each decision variable) is at most same_parents_tolerance.
+        Nearly identical parents are included deliberately: their crossover hardly changes anything.
+        """
+        return c.parent_structural_diversity_coefficient <= self.population.options.same_parents_tolerance
+
     def _get_unallocated_candidate_solutions(self, sort_key_function=None) -> List[CandidateSolution]:
         def unallocated_candidate_solutions_condition(c: CandidateSolution) -> bool:
             return (

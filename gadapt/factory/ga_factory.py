@@ -104,6 +104,9 @@ from gadapt.operations.mutation.population_mutation.random_candidate_solution_mu
 from gadapt.operations.mutation.population_mutation.random_candidate_solution_mutation_selector import (
     RandomCandidateSolutionMutationSelector,
 )
+from gadapt.operations.mutation.population_mutation.same_parents_candidate_solution_mutation_selector import (
+    SameParentsCandidateSolutionMutationSelector,
+)
 from gadapt.operations.mutation.population_mutation.strict_candidate_solution_mutation_rate_determinator import (
     StrictCandidateSolutionMutationRateDeterminator,
 )
@@ -385,6 +388,13 @@ class GAFactory(BaseGAFactory):
                     ),
                 )
             )
+        if definitions.SAME_PARENTS in mutator_strings:
+            candidate_solution_mutation_selectors.append(
+                SameParentsCandidateSolutionMutationSelector(
+                    helper_candidate_solution_mutation_rate_determinator,
+                    self._get_decision_variable_mutation_selector(),
+                )
+            )
         if len(candidate_solution_mutation_selectors) == 1:
             return candidate_solution_mutation_selectors[0]
         else:
@@ -628,7 +638,9 @@ class GAFactory(BaseGAFactory):
         return ParentDiversityCandidateSolutionUpdater()
 
     def get_candidate_solution_updater(self):
-        if definitions.PARENT_DIVERSITY in self._split_option(self._ga.population_mutation_selection):
+        # both need the parent structural diversity
+        selection_strings = self._split_option(self._ga.population_mutation_selection)
+        if definitions.PARENT_DIVERSITY in selection_strings or definitions.SAME_PARENTS in selection_strings:
             return ParentDiversityCandidateSolutionUpdater()
         return BaseCandidateSolutionUpdater()
 
