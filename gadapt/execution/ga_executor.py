@@ -38,6 +38,7 @@ class GAExecutor:
         self.decision_variable_mutator = self.factory.get_decision_variable_mutator()
         self.saturation_reset = self.factory.get_saturation_reset()
         self.learned_coordinates = self.factory.get_learned_coordinates()
+        self.directional_diversity = self.factory.get_directional_diversity()
         self.initial_population: Optional[Population] = None
 
     def execute(self) -> GAResults:
@@ -53,6 +54,8 @@ class GAExecutor:
         self.decision_variable_mutator.start_run()
         if self.learned_coordinates is not None:
             self.learned_coordinates.start_run(self.ga_options.decision_variables)
+        if self.directional_diversity is not None:
+            self.directional_diversity.start_run(self.ga_options.decision_variables)
         results = GAResults()
         results.initial_population = self.population.clone()
         try:
@@ -107,8 +110,11 @@ class GAExecutor:
         new_candidate_solutions = [c for c in self.population if math.isnan(c.cost_value)]
         self.cost_finder.find_costs(self.population)
         for candidate_solution in new_candidate_solutions:
+            # a candidate solution created by one of these two operators: the others have nothing to learn from it
+            if candidate_solution.from_directional_diversity:
+                self.directional_diversity.learn(candidate_solution)
+                continue
             if candidate_solution.learned_step is not None:
-                # created by the learned-coordinate operator, so the other operators have nothing to learn from it
                 self.learned_coordinates.learn(candidate_solution)
                 continue
             self.decision_variable_mutator.learn(candidate_solution)
@@ -120,6 +126,8 @@ class GAExecutor:
             # the bounds changed, so the diversity coefficients are calculated again
             self.decision_variable_updater.update_decision_variables(self.population)
             self.population_updater.update_population(self.population)
+        if self.directional_diversity is not None:
+            self.directional_diversity.update(self.population)
 
     def immigrate(self):
         """

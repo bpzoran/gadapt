@@ -31,7 +31,9 @@ class BaseDecisionVariableMutationSelector(ABC):
         self._decision_variable_mutator = decision_variable_mutator
         self.number_of_mutation_decision_variables = -1
         self.focus = None  # a MutationFocus, if the late-stage mutation focus is on
-        self.learned_coordinates = None  # the shared LearnedCoordinates, if learned_coordinates_probability is set
+        # the shared operators that create all values of a candidate solution, if their probability is set
+        self.directional_diversity = None  # DirectionalDiversity
+        self.learned_coordinates = None  # LearnedCoordinates
 
     def mutate(self, c, max_number_of_mutation_decision_variables: int):
         """
@@ -42,13 +44,14 @@ class BaseDecisionVariableMutationSelector(ABC):
                 variables, passed to the rate determinator, which decides the number
         """
         self.candidate_solution = c
-        if self.learned_coordinates is not None and self.learned_coordinates.is_chosen_for(c):
-            self._before_mutated()
-            self.learned_coordinates.mutate(c)
-            for g in c:
-                self._decision_variable_mutated(g)
-            self._candidate_solution_mutated()
-            return
+        for operator in (self.directional_diversity, self.learned_coordinates):
+            if operator is not None and operator.is_chosen_for(c):
+                self._before_mutated()
+                operator.mutate(c)
+                for g in c:
+                    self._decision_variable_mutated(g)
+                self._candidate_solution_mutated()
+                return
         if self.focus is not None:
             self.focus.begin_candidate_solution()
         number_of_mutation_decision_variables = (

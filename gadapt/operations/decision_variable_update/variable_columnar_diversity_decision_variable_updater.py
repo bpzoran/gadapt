@@ -31,11 +31,10 @@ class ColumnarDiversityDecisionVariableUpdater(BaseDecisionVariableUpdater):
         decision_variable.mutation_rate_columnar_diversity_coefficient = coefficient if log_stdev > 0 else 0.0
 
     def _update_decision_variables(self):
-        # 1. Group values by decision variable
+        # 1. Group values by decision variable. The population holds the kept candidate solutions only. An immigrant that
+        # was kept is one of them (and a parent like the others), so it counts, as in the cost diversity.
         values_per_variables = {}
         for c in self.population:
-            if c.is_immigrant:
-                continue
             for g in c:
                 if g.decision_variable not in values_per_variables:
                     values_per_variables[g.decision_variable] = []

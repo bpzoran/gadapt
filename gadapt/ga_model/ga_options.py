@@ -30,6 +30,7 @@ class GAOptions:
         self._adaptive_step_min_success_rate = ga.adaptive_step_min_success_rate
         self._adaptive_step_diversity_lookback = ga.adaptive_step_diversity_lookback
         self._learned_coordinates_probability = ga.learned_coordinates_probability
+        self._directional_diversity_probability = ga.directional_diversity_probability
         self._population_mutation_rate_cost_decades = ga.population_mutation_rate_cost_decades
         self._population_mutation_rate_diversity_lookback = ga.population_mutation_rate_diversity_lookback
         self._set_number_of_mutation_candidate_solutions(ga)
@@ -289,6 +290,14 @@ class GAOptions:
     @learned_coordinates_probability.setter
     def learned_coordinates_probability(self, value: float):
         self._learned_coordinates_probability = value
+
+    @property
+    def directional_diversity_probability(self) -> float:
+        return self._directional_diversity_probability
+
+    @directional_diversity_probability.setter
+    def directional_diversity_probability(self, value: float):
+        self._directional_diversity_probability = value
 
     @property
     def parent_pool(self) -> str:

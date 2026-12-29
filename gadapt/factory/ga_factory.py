@@ -131,6 +131,7 @@ from gadapt.operations.crossover.uniform_crossover import UniformCrossover
 from gadapt.operations.exit_check.number_of_generations_exit_checker import (
     NumberOfGenerationsExitChecker,
 )
+from gadapt.operations.mutation.directional_diversity import DirectionalDiversity
 from gadapt.operations.mutation.learned_coordinates import LearnedCoordinates
 from gadapt.operations.mutation.mutation_focus import MutationFocus
 from gadapt.operations.mutation.decision_variable_mutation.composed_decision_variable_mutator import (
@@ -199,6 +200,14 @@ class GAFactory(BaseGAFactory):
             return None
         return LearnedCoordinates(self._options.learned_coordinates_probability)
 
+    def _get_directional_diversity(self):
+        """
+        Directional Diversity Instance, or None if directional_diversity_probability is 0.
+        """
+        if self._options.directional_diversity_probability <= 0.0:
+            return None
+        return DirectionalDiversity(self._options.directional_diversity_probability)
+
     def _get_saturation_reset(self):
         """
         Saturation Reset Instance, or None if saturation_to_reset is not set.
@@ -250,7 +259,7 @@ class GAFactory(BaseGAFactory):
             decision_variable_mutators.append(NormalDistributionVariableColumnarDiversityDecisionVariableMutator(self._options.normal_distribution_mutation_min_std_dev, self._options.normal_distribution_mutation_max_std_dev, self._options.normal_distribution_mutation_min_std_dev_decay_generations, self._options.get_stagnation_generations_function))
         if definitions.COST_DIVERSITY in mutator_strings:
             decision_variable_mutators.append(NormalDistributionCostDiversityDecisionVariableMutator(self._options.get_cost_diversity_coefficient_function, self._options.normal_distribution_mutation_min_std_dev, self._options.normal_distribution_mutation_max_std_dev, self._options.normal_distribution_mutation_min_std_dev_decay_generations, self._options.get_stagnation_generations_function))
-        elif definitions.NORMAL_DISTRIBUTION in mutator_strings:
+        if definitions.NORMAL_DISTRIBUTION in mutator_strings:
             decision_variable_mutators.append(NormalDistributionDecisionVariableMutator())
         if definitions.ADAPTIVE_STEP in mutator_strings:
             decision_variable_mutators.append(AdaptiveStepDecisionVariableMutator(self._options.adaptive_step_random_probability, self._options.normal_distribution_mutation_max_std_dev, self._options.adaptive_step_min_success_rate, self._options.get_cost_diversity_coefficient_function if self._options.adaptive_step_diversity_lookback is None else self._options.get_recent_cost_diversity_coefficient_function))
@@ -510,6 +519,7 @@ class GAFactory(BaseGAFactory):
             )
         decision_variable_mutation_selector.focus = self._get_mutation_focus()
         decision_variable_mutation_selector.learned_coordinates = self.get_learned_coordinates()
+        decision_variable_mutation_selector.directional_diversity = self.get_directional_diversity()
         return decision_variable_mutation_selector
 
     @staticmethod
@@ -630,14 +640,16 @@ class GAFactory(BaseGAFactory):
             )
             for token in self._split_option(value)
         ]
-        if definitions.VARIABLE_COLUMNAR_DIVERSITY in all_strings:
+        # "extreme_pointed" uses the coefficient, too
+        if definitions.VARIABLE_COLUMNAR_DIVERSITY in all_strings or definitions.EXTREME_POINTED in all_strings:
             return ColumnarDiversityDecisionVariableUpdater(self._get_mutation_rate_lookback(definitions.VARIABLE_COLUMNAR_DIVERSITY))
         return BaseDecisionVariableUpdater()
 
     def _get_candidate_solution_updater(self):
-        return ParentDiversityCandidateSolutionUpdater()
-
-    def get_candidate_solution_updater(self):
+        """
+        Candidate Solution Updater Instance. It is cached (get_candidate_solution_updater), because the crossover, which
+        uses it, and the executor, which sets its cost diversity of the initial population, must share it.
+        """
         # both need the parent structural diversity
         selection_strings = self._split_option(self._ga.population_mutation_selection)
         if definitions.PARENT_DIVERSITY in selection_strings or definitions.SAME_PARENTS in selection_strings:

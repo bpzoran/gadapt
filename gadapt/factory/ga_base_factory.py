@@ -26,6 +26,24 @@ from gadapt.operations.mutation.population_mutation.base_candidate_solution_muta
 
 
 class BaseGAFactory(ABC):
+    # the attributes with the objects that are created once per run
+    CACHED_COMPONENTS = (
+        "population_updater",
+        "decision_variable_updater",
+        "candidate_solution_updater",
+        "cost_finder",
+        "population_immigrator",
+        "candidate_solution_immigrator",
+        "decision_variable_mutator",
+        "decision_variable_mutation_selector",
+        "candidate_solution_mutation_selector",
+        "parent_selector",
+        "exit_checker",
+        "crossover",
+        "learned_coordinates",
+        "directional_diversity",
+    )
+
     def __init__(self) -> None:
         super().__init__()
         self.population_updater = None
@@ -45,8 +63,21 @@ class BaseGAFactory(ABC):
         self.exit_checker: Optional[BaseExitChecker] = None
         self.crossover: Optional[BaseCrossover] = None
         self.learned_coordinates = None
+        self.directional_diversity = None
+        self._initial_components = None
 
     def initialize_factory(self, ga, options: GAOptions):
+        """
+        Called before every run. The created objects are cached, and they keep the options and the state of the run they
+        were created for. So a factory that is used again (a customised one, passed to GA) creates them again. Otherwise
+        the second run would read the diversity of the last population of the first run. Objects that were set before the
+        first run are kept.
+        """
+        if self._initial_components is None:
+            self._initial_components = {name: getattr(self, name) for name in self.CACHED_COMPONENTS}
+        else:
+            for name, component in self._initial_components.items():
+                setattr(self, name, component)
         self._ga = ga
         self._options = options
 
@@ -158,6 +189,21 @@ class BaseGAFactory(ABC):
     def _get_learned_coordinates(self):
         """
         Learned Coordinates Instance, or None if learned_coordinates_probability is 0
+        """
+        return None
+
+    def get_directional_diversity(self):
+        """
+        Directional Diversity Instance, or None if directional_diversity_probability is 0.
+        It is cached, because all the decision variable mutation selectors must share it.
+        """
+        if self.directional_diversity is None:
+            self.directional_diversity = self._get_directional_diversity()
+        return self.directional_diversity
+
+    def _get_directional_diversity(self):
+        """
+        Directional Diversity Instance, or None if directional_diversity_probability is 0
         """
         return None
 

@@ -10,20 +10,18 @@ class ParentDiversityCandidateSolutionUpdater(BaseCandidateSolutionUpdater):
     """
     Updates candidate solution for the parent diversity purpose.
     """
-    _instance = None
-    def __new__(cls, *args, **kwargs):
-        if cls._instance is None:
-            cls._instance = super(ParentDiversityCandidateSolutionUpdater, cls).__new__(cls)
-        return cls._instance
 
     def __init__(self):
         self._genetic_diversity = None
         self.cost_diversity_in_initial_population = float('NaN')
 
     def _get_genetic_diversity(self, mother_variable_value, father_variable_value) -> float:
-        return abs(mother_variable_value.value - father_variable_value.value) / (
-            father_variable_value.decision_variable.max_value - father_variable_value.decision_variable.min_value
-        )
+        decision_variable = father_variable_value.decision_variable
+        value_range = decision_variable.max_value - decision_variable.min_value
+        if value_range <= 0:
+            # a variable with a single possible value
+            return 0.0
+        return abs(mother_variable_value.value - father_variable_value.value) / value_range
 
     def _get_parent_structural_diversity(self):
         # Not rounded: in a converged population the parents differ by less than any fixed number of decimals, and

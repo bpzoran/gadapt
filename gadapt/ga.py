@@ -169,6 +169,7 @@ class GA:
         population_mutation_rate_cost_decades: Optional[float] = None,
         population_mutation_rate_diversity_lookback: Optional[int] = None,
         same_parents_tolerance: float = 5e-9,
+        directional_diversity_probability: float = 0.0,
         **deprecated_kwargs,
     ) -> None:
         """
@@ -322,6 +323,17 @@ class GA:
             number_of_mutation_candidate_solutions may then be higher than the number of offspring.
             It cannot be used together with population_mutation_rate_cost_decades.
 
+            directional_diversity_probability: Opt-in (default 0 = off, at most 1). The probability
+            that a candidate solution chosen for mutation gets its values from the directional
+            diversity of the population, instead of the usual crossover result and mutation of
+            decision variables: the weighted centre of the better half of the kept candidate
+            solutions, plus a random combination of the deviations of all kept ones from their mean,
+            multiplied by a learned scale. So the offspring are spread like the population, in
+            every direction and not only along the single decision variables. Meant
+            for cost functions whose decision variables depend on each other, and for populations
+            clearly larger than the number of decision variables. If learned_coordinates_probability
+            is set, too, it applies to the remaining candidate solutions.
+
             learned_coordinates_probability: Opt-in (default 0 = off, at most 1). The probability
             that a candidate solution chosen for mutation gets its values from the
             learned-coordinate operator, instead of the usual crossover result and mutation of
@@ -470,6 +482,7 @@ class GA:
         self.adaptive_step_min_success_rate = adaptive_step_min_success_rate
         self.adaptive_step_diversity_lookback = adaptive_step_diversity_lookback
         self.learned_coordinates_probability = learned_coordinates_probability
+        self.directional_diversity_probability = directional_diversity_probability
         self.population_mutation_rate_cost_decades = population_mutation_rate_cost_decades
         self.population_mutation_rate_diversity_lookback = population_mutation_rate_diversity_lookback
         self.crossover = crossover
@@ -1236,6 +1249,23 @@ class GA:
     @learned_coordinates_probability.setter
     def learned_coordinates_probability(self, value: float):
         self._learned_coordinates_probability = value if isinstance(value, bool) else ga_utils.try_get_float(value)
+
+    @property
+    def directional_diversity_probability(self) -> float:
+        """
+        Opt-in (default 0 = off, at most 1). The probability that a candidate solution chosen for mutation gets its values
+        from the directional diversity of the population, instead of the usual crossover result and mutation of decision
+        variables: the weighted centre of the better half of the kept candidate solutions, plus a random combination of the
+        deviations of all kept ones from their mean, multiplied by a learned scale. The offspring are spread like the population in every direction, so several decision
+        variables change together. It is meant for cost functions whose decision variables depend on each other
+        (non-separable or rotated functions), and it needs a population clearly larger than the number of decision
+        variables. The sources of the idea are given in DirectionalDiversity.
+        """
+        return self._directional_diversity_probability
+
+    @directional_diversity_probability.setter
+    def directional_diversity_probability(self, value: float):
+        self._directional_diversity_probability = value if isinstance(value, bool) else ga_utils.try_get_float(value)
 
     @property
     def parent_pool(self) -> str:

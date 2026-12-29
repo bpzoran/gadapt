@@ -45,7 +45,6 @@ class Population:
         self.recent_relative_cost_diversity_coefficient = float("NaN")
         # set only with population_mutation_rate_diversity_lookback (CostDiversityPopulationUpdater)
         self.mutation_rate_cost_diversity_coefficient = float("NaN")
-        self.stddev_cost_diversity_coefficient = float("NaN")
         self.absolute_cost_diversity_in_first_population = float("NaN")
         self.relative_cost_diversity_in_first_population = float("NaN")
         self.timeout_expired = False
@@ -302,7 +301,11 @@ class Population:
         dup._population_generation = self._population_generation
         dup.start_time = _deepcopy(self.start_time, memo)
         dup.absolute_cost_diversity = self.absolute_cost_diversity
+        dup.relative_cost_diversity_coefficient = self.relative_cost_diversity_coefficient
+        dup.recent_relative_cost_diversity_coefficient = self.recent_relative_cost_diversity_coefficient
+        dup.mutation_rate_cost_diversity_coefficient = self.mutation_rate_cost_diversity_coefficient
         dup.absolute_cost_diversity_in_first_population = self.absolute_cost_diversity_in_first_population
+        dup.relative_cost_diversity_in_first_population = self.relative_cost_diversity_in_first_population
         dup.timeout_expired = self.timeout_expired
         dup.min_cost_per_generation = _deepcopy(self.min_cost_per_generation, memo)
         dup.number_of_evaluations = self.number_of_evaluations
@@ -319,6 +322,7 @@ class Population:
 
         # candidate solutions list
         dup.candidate_solutions = _deepcopy(self.candidate_solutions, memo)
+        dup.evaluated_candidate_solutions = _deepcopy(self.evaluated_candidate_solutions, memo)
 
         return dup
 

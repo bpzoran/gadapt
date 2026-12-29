@@ -32,6 +32,7 @@ class CandidateSolution(RankingModel):
         # set only with learned_coordinates_probability (LearnedCoordinates)
         self.parent_values = None  # of an offspring: the values of the better and of the other parent
         self.learned_step = None  # the step from the better parent, if the values were created by that operator
+        self.from_directional_diversity = False  # the values were created by the operator DirectionalDiversity
         self._is_immigrant = False
         self._population_generation = population_generation
         self._candidate_solution_id = None

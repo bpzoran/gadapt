@@ -519,6 +519,13 @@ class CommonOptionsValidator(BaseOptionsValidator):
             or not 0.0 <= learned_probability <= 1.0
         ):
             self._add_value_error("Learned Coordinates Probability must be a number between 0 and 1!")
+        directional_probability = self.options.directional_diversity_probability
+        if (
+            isinstance(directional_probability, bool)
+            or not isinstance(directional_probability, (int, float))
+            or not 0.0 <= directional_probability <= 1.0
+        ):
+            self._add_value_error("Directional Diversity Probability must be a number between 0 and 1!")
         blx_alpha = self.options.crossover_blx_alpha
         if isinstance(blx_alpha, bool) or not isinstance(blx_alpha, (int, float)) or not blx_alpha >= 0.0:
             self._add_message("Crossover BLX Alpha must be a number equal to or greater than 0!")

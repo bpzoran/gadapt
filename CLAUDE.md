@@ -46,7 +46,7 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   `add_candidate_solution` returns `False` (and silently drops the candidate solution) when the population is full.
   It is a real cost late in a run (many retries once the search converges), but it avoids repeated evaluations.
 - Two coefficients are NaN unless the updater that computes them is created, and the factory creates each only when its token
-  appears in a relevant option: `columnar_diversity_coefficient` (`ColumnarDiversityDecisionVariableUpdater`, token
+  appears in a relevant option: `columnar_diversity_coefficient` (`ColumnarDiversityDecisionVariableUpdater`, token `extreme_pointed` or
   `variable_columnar_diversity` in a mutation rate, selection or value option **or `crossover_probability_method`**, see `_get_decision_variable_updater`) and
   `relative_cost_diversity_coefficient` (`CostDiversityPopulationUpdater`, token `cost_diversity` in `population_mutation_rate`,
   `crossover_probability_method` **or `decision_variable_mutation`**, see `_get_population_updater`; `parent_diversity` in `population_mutation_selection` also creates it,
@@ -163,6 +163,34 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   worse; with a bare survivors' span (no margin) 10 variables stayed worse than off. A variable is skipped if the narrowed range would make it
   `is_discrete`. The parent-diversity state and `generations_without_improvement` are deliberately not touched. With it off, results must stay bit-identical.
   A parent can hold a value outside the narrowed bounds (`parent_pool="evaluated"` selects candidate solutions that were not kept), so while `saturation_to_reset` is set `BaseCrossover` clips the offspring values of continuous variables to the current bounds. Anything else that creates values must stay within them too: the columnar diversity updater takes `log(value - min_value + 1)` and the run fails below `min_value - 1`.
+- `directional_diversity_probability` (default `0.0` = off, at most 1) is an opt-in `DirectionalDiversity` (`operations/mutation/directional_diversity.py`): the deviations of the kept candidate solutions
+  from their mean, kept as VECTORS (all other diversity measures are costs or single columns, so they cannot see that variables change together). With this probability a candidate solution chosen for
+  mutation gets: the log-rank weighted centre of the better half + scale x a random combination of all deviations. The scale is learned (0.3 to 5; success = cost below the median of the kept ones,
+  target 0.2). Sources (AREX is the closest) are in the docstring; do not call the idea new. One instance per run (`factory.get_directional_diversity()`), `start_run` before a run, `update` at the end of
+  `GAExecutor.find_costs`, `learn` for offspring with `from_directional_diversity` (they are not sent to any other learner). It is asked before the learned coordinates, which apply to the rest.
+  With it off no object is created and no random number is drawn; seeded runs are bit-identical (checked against `git archive HEAD`).
+  Held-out paired benchmark (mean log10 area gap, seeds and instances not used for any choice; scripts and runs in the hyperparameter-optimization project, `analysis/directional_diversity/`):
+
+  | Functions (20 variables, 40,000 evaluations) | Configuration | off | on | Difference (95 % interval) | Runs better / worse |
+  |---|---|---|---|---|---|
+  | 10 of gadapt_experiments, shifted and rotated | rotated_functions_20d, 0.8 | -3.41 | -5.12 | -1.71 (-2.02 to -1.42) | 122 / 23 of 150 |
+  | the same, the control without direction | rotated_functions_20d, 0.8 | -3.41 | -3.58 | -0.17 (-0.50 to +0.14) | 76 / 69 of 150 |
+  | 17 rotated BBOB functions, instances 300-307 | rotated_functions_20d, 0.8 | -0.07 | -1.94 | -1.87 (-2.10 to -1.64) | 119 / 9 of 136 |
+  | 10 shifted and rotated | defaults, population 100, 1 | -0.38 | -2.75 | -2.37 (-2.85 to -1.88) | 81 / 19 of 100 |
+  | 5 non-separable, shifted | rotated_functions_20d, 0.8 | -4.75 | -6.41 | -1.66 (-1.96 to -1.38) | 53 / 22 of 75 |
+  | 5 separable + 5 non-separable, shifted | defaults, population 100, 1 | -2.74 | -4.75 | -2.01 (-2.40 to -1.62) | 61 / 39 of 100 |
+  | 10 shifted and rotated, **10 variables**, 20,000 evaluations | defaults, population 100, 1 | -1.75 | -5.82 | -4.07 (-4.51 to -3.65) | 58 / 2 of 60 |
+  | 10 shifted and rotated, **50 variables**, 50,000 evaluations | rotated_functions_20d, 0.8 | -1.41 | -1.34 | +0.07 (-0.17 to +0.40) | 21 / 17 of 40 |
+  | 4 of them, 50 variables, 100,000 evaluations | rotated_functions_20d, 0.8 | -2.24 | -1.82 | +0.42 (-0.14 to +0.95) | 9 / 3 of 12 |
+  | 4 of them, 50 variables, 100,000 evaluations | defaults, population 150, 1 | 2.48 | -0.74 | -3.22 (-4.25 to -2.61) | 12 / 0 of 12 |
+
+  Per function on the rotated set (rotated_functions_20d): elliptic 5.51 -> -0.40, Schwefel 1.2 -4.00 -> -7.91, Rosenbrock -4.67 -> -8.26, Levy -6.54 -> -8.58, Rastrigin 1.36 -> 0.93, none worse. The run time is the same.
+  Where it hurts: separable multimodal functions (defaults, probability 1: Rastrigin -3.52 -> +1.27, Levy -6.25 -> -0.22) and expanded Schaffer F6 shifted but not rotated (0.30 -> 0.74). Never make it a default.
+  Rosenbrock with 50 variables in rotated_functions_20d got worse, too (3 runs; -7.75 -> -2.77).
+  It needs clearly more kept candidate solutions than variables (non_separable_functions_20d has a population of 11: raise it to about 100).
+  Rejected in the screens (t90 rotated, 2-4 tuning seeds): the unweighted mean as the centre (half the gain, much worse with probability 1), a target of 0.1, difference vectors as in differential evolution around the
+  better parent, a random direction with the same length, probability 0.4. A target of 0.3 and probabilities 0.6-1 are equivalent within the noise.
+
 - `learned_coordinates_probability` (default `0.0` = off, at most 1) is an opt-in `LearnedCoordinates` (`operations/mutation/learned_coordinates.py`): with this
   probability a candidate solution chosen for mutation gets its values from a crossover + mutation along the principal axes of the learned covariance of
   SUCCESSFUL steps (with an evolution path, as in CMA-ES), instead of the usual crossover result + decision-variable mutation. Sources are in the docstring; do not call the idea new.
@@ -249,7 +277,15 @@ Pure Python, no compiled code. `README.md` is also the PyPI long description.
   K 20 with 32 against the first population with 12: +0.09 (-0.12 to +0.32), against a constant 11: +0.20 (-0.04 to +0.41); 50 variables, 30 pairs: +0.24 (-0.13 to +0.64) / +0.06 (-0.19 to +0.27).
   With 4 x the tuned bound of two tuned configurations K 20 is 1.40 (1.13 to 1.66) better than the first population, nearly all of it in the non-separable one; a constant number with the same share (16 %) is as good.
   The scripts are in the hyperparameter-optimization project, `analysis/diversity_usage/` (`rt.py`, `rt2.py`).
-- `ParentDiversityCandidateSolutionUpdater` is a singleton (`__new__`), so its state is shared across `GA` instances.
+- `BaseGAFactory` caches one instance of each component (`CACHED_COMPONENTS`; add a new cached component there) and drops them in `initialize_factory`, before every run: up to 0.6.12 a custom factory that was used for a
+  second run kept the first run's population, so all diversity measures of the second run were wrong (4.5e-8 -> 7.4e-3 in the test). `ParentDiversityCandidateSolutionUpdater` was a singleton up to 0.6.12 (a GA inside the
+  cost function of another GA overwrote its state); now the factory caches it and the crossover and the executor share it.
+- The cost diversity ignores infinite costs and `sys.float_info.max` (an error in the cost function): one of them in the first population made the cost diversity 0 for the rest of the run up to 0.6.12. A first population with
+  equal costs (a plateau) is not used as the reference; the first positive diversity is.
+- Known and deliberately not changed, because the default results would change without a measured gain (paired, 390 runs, default / rotated / non-separable configurations): the columnar measure `log(value - min + 1)` depends on
+  where the population is in the range (the same spread reads up to ~95 times smaller at the far end; a linear one: -0.58 to +0.23, all intervals contain 0); the parent cost diversity is relative to the average gap
+  between neighbouring costs, not to their range, so it is at its maximum of 1 for most offspring in the first generations (relative to the range: 0 to +0.19, all intervals contain 0); with `must_mutate_for_same_parents` and a composed
+  `population_mutation_selection`, "random" may take the places before the same parents. Kept immigrants have the cost of the candidate solution they replaced until they are evaluated.
 - Pure-Python per-decision-variable overhead dominates for cheap cost functions (~1 ms/generation at pop 32 x 10 decision variables,
   scaling linearly with population size and decision-variable count). For real cost functions, the number of evaluations
   per generation is what matters.
